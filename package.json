@@ -1,0 +1,40 @@
+{
+  "name": "event-mesh",
+  "version": "0.0.0",
+  "description": "Event Mesh is a singleton library that allows better communication between modules and between server and client via websocket",
+  "type": "module",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "files": [
+    "dist"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "dev": "tsc -p tsconfig.json --watch"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/JooLuiz/event-mesh.git"
+  },
+  "keywords": [
+    "microfrontend",
+    "event-mesh",
+    "websocket",
+    "pubsub"
+  ],
+  "author": "João Luiz de Castro",
+  "license": "MIT",
+  "devDependencies": {
+    "typescript": "^5.9.3"
+  },
+  "bugs": {
+    "url": "https://github.com/JooLuiz/event-mesh/issues"
+  },
+  "homepage": "https://github.com/JooLuiz/event-mesh#readme"
+}
