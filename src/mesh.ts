@@ -1,26 +1,30 @@
-import { EventMesh } from "./EventMesh.js";
-import {
+import { EventMesh } from "./mesh/EventMesh.js";
+import type {
   EventMeshCallback,
   EventMeshConfig,
+} from "./mesh/typings/meshTypes.js";
+import type {
   EventMeshMessage,
   EventMeshPayload,
   EventMeshScope,
-} from "./typings/types.js";
-import { EVENT_MESH_ALREADY_STARTED } from "./utils/constants.js";
+} from "./typing/types.js";
+import { MESH_CONFIGURE_AFTER_INITIALIZATION } from "./utils/constants.js";
 
-let pendingOptions: EventMeshConfig | undefined;
+let meshOptions: EventMeshConfig | undefined;
 let initialized = false;
+let cachedInstance: EventMesh | null = null;
 
-function configure(options: EventMeshConfig): void {
+function configureMesh(options: EventMeshConfig): void {
   if (initialized) {
-    throw new Error(EVENT_MESH_ALREADY_STARTED);
+    throw new Error(MESH_CONFIGURE_AFTER_INITIALIZATION);
   }
-  pendingOptions = options;
+  meshOptions = options;
 }
 
 function getMesh(): EventMesh {
   initialized = true;
-  return EventMesh.getInstance(pendingOptions);
+  cachedInstance ??= EventMesh.getInstance(meshOptions);
+  return cachedInstance;
 }
 
 const mesh = new Proxy({} as EventMesh, {
@@ -42,4 +46,4 @@ export type {
   EventMeshCallback,
 };
 export default mesh;
-export { EventMesh, configure };
+export { EventMesh, configureMesh };

@@ -1,0 +1,167 @@
+import { WebSocket, WebSocketServer, type RawData } from "ws";
+import { randomUUID } from "node:crypto";
+import type {
+  EventMeshGatewayConfig,
+  GatewayPublishInput,
+  GatewaySubscriberCallback,
+} from "./typings/gatewayTypes.js";
+import { handleIncomingMessage } from "./utils/messageHandler.js";
+import type { EventMeshMessage } from "../typing/types.js";
+import { validateSubscription } from "../utils/validateSubscribers.js";
+import { registerSubscriber } from "../utils/registerSubscribers.js";
+import {
+  DEFAULT_INVALID_MESSAGE_ERROR,
+  DEFAULT_INVALID_SUBSCRIPTION_ERROR,
+  EVENT_GATEWAY_ALREADY_STARTED,
+  PORT_ALREADY_IN_USE,
+} from "../utils/constants.js";
+import { validateMessageFormat } from "../utils/validations.js";
+
+type ClientId = string;
+
+class EventMeshGateway {
+  //This guarantees that we don't duplicate the EventMeshGateway instance
+  private static instance: EventMeshGateway | null = null;
+  public static getInstance(
+    options?: EventMeshGatewayConfig,
+  ): EventMeshGateway {
+    if (!EventMeshGateway.instance) {
+      EventMeshGateway.instance = new EventMeshGateway(options);
+    }
+    return EventMeshGateway.instance;
+  }
+
+  //Private READONLY Variables
+  private readonly gatewayPort: number;
+  private readonly onClientConnect?: (clientId: ClientId) => void;
+  private readonly onClientDisconnect?: (clientId: ClientId) => void;
+  private webSocketServer: WebSocketServer | null = null;
+  private readonly connectedClients = new Map<ClientId, WebSocket>();
+  private readonly subscribers: GenericSubscribers<GatewaySubscriberCallback> =
+    new Map<string, Map<string, Set<GatewaySubscriberCallback>>>();
+
+  //Constructor
+  private constructor(options?: EventMeshGatewayConfig) {
+    this.gatewayPort = options?.gatewayPort ?? 3002;
+    this.onClientConnect = options?.onClientConnect;
+    this.onClientDisconnect = options?.onClientDisconnect;
+  }
+
+  public start = (): Promise<void> => {
+    return new Promise((resolve, reject) => {
+      if (this.webSocketServer)
+        return Promise.reject(new Error(EVENT_GATEWAY_ALREADY_STARTED));
+
+      const webSocketServer = new WebSocketServer({ port: this.gatewayPort });
+      this.webSocketServer = webSocketServer;
+      webSocketServer.once("error", (serverError: NodeJS.ErrnoException) => {
+        if (serverError.code === "EADDRINUSE") {
+          reject(new Error(PORT_ALREADY_IN_USE(this.gatewayPort)));
+          return;
+        }
+        reject(serverError);
+      });
+
+      webSocketServer.once("listening", () => {
+        webSocketServer.on("connection", (clientSocket: WebSocket) => {
+          const clientId = randomUUID();
+          this.connectedClients.set(clientId, clientSocket);
+          this.onClientConnect?.(clientId);
+
+          clientSocket.on("message", (rawMessage: RawData) => {
+            handleIncomingMessage({
+              clientId,
+              clientSocket,
+              rawMessage,
+              connectedClients: this.connectedClients,
+              subscribers: this.subscribers,
+            });
+          });
+
+          clientSocket.on("close", () => {
+            this.connectedClients.delete(clientId);
+            this.onClientDisconnect?.(clientId);
+          });
+        });
+        resolve();
+      });
+    });
+  };
+
+  public stop = (): Promise<void> => {
+    return new Promise((resolve, reject) => {
+      if (!this.webSocketServer) {
+        resolve();
+        return;
+      }
+      this.connectedClients.forEach((clientSocket) => clientSocket.close());
+      this.connectedClients.clear();
+      this.subscribers.clear();
+      this.webSocketServer.close((closeError: unknown) => {
+        this.webSocketServer = null;
+        EventMeshGateway.instance = null;
+        if (closeError) {
+          reject(closeError);
+          return;
+        }
+        resolve();
+      });
+    });
+  };
+
+  public publish = (input: GatewayPublishInput): void => {
+    const validationResp = validateMessageFormat(
+      "distributed",
+      input.topic,
+      input.event,
+      input.payload,
+    );
+
+    if (!validationResp.isValid) {
+      throw new Error(
+        validationResp.errorMessage ?? DEFAULT_INVALID_MESSAGE_ERROR,
+      );
+    }
+
+    const wireMessage: EventMeshMessage = {
+      scope: "distributed",
+      topic: input.topic,
+      event: input.event,
+      payload: input.payload,
+    };
+
+    const serializedMessage = JSON.stringify(wireMessage);
+
+    if (input.targetClientId) {
+      const targetSocket = this.connectedClients.get(input.targetClientId);
+      if (targetSocket && targetSocket.readyState === targetSocket.OPEN) {
+        targetSocket.send(serializedMessage);
+      }
+      return;
+    }
+
+    this.connectedClients.forEach((clientSocket) => {
+      if (clientSocket.readyState !== clientSocket.OPEN) return;
+      clientSocket.send(serializedMessage);
+    });
+  };
+
+  public subscribe = (
+    topic: string,
+    event: string,
+    callback: GatewaySubscriberCallback,
+  ): (() => void) => {
+    const validateSubscriptionResp = validateSubscription(topic, event);
+
+    if (!validateSubscriptionResp.isValid) {
+      throw new Error(
+        validateSubscriptionResp.errorMessage ??
+          DEFAULT_INVALID_SUBSCRIPTION_ERROR,
+      );
+    }
+
+    return registerSubscriber(this.subscribers, topic, event, callback);
+  };
+}
+
+export { EventMeshGateway };

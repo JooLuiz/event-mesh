@@ -1,4 +1,8 @@
 //WebSocket Connection Functions
+import type {
+  ConnectProps,
+  ScheduleReconnectProps,
+} from "../typings/meshTypes.js";
 
 const connect = (props: ConnectProps): WebSocket | null => {
   if (props.closedManually) {

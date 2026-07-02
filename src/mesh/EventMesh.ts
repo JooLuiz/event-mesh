@@ -1,39 +1,39 @@
-import {
+import type {
   EventMeshCallback,
   EventMeshConfig,
+  EventMeshSubscribers,
+} from "./typings/meshTypes.js";
+import { connect, scheduleReconnect } from "./utils/meshConnection.js";
+import {
+  CALLBACK_ERROR,
+  DEFAULT_ENABLE_WEBSOCKET,
+  DEFAULT_GATEWAY_PORT,
+  DEFAULT_GATEWAY_URL,
+  DEFAULT_INVALID_SUBSCRIPTION_ERROR,
+  DEFAULT_RECONNECT_INITIAL_DELAY_MS,
+  DEFAULT_RECONNECT_MAX_DELAY_MS,
+  SUBSCRIBERS_ERROR,
+} from "../utils/constants.js";
+import type {
   EventMeshMessage,
   EventMeshPayload,
   EventMeshScope,
-} from "./typings/types.js";
-import { connect, scheduleReconnect } from "./utils/connection.js";
+} from "../typing/types.js";
 import {
-  DEFAULT_GATEWAY_URL,
-  DEFAULT_GATEWAY_PORT,
-  DEFAULT_RECONNECT_INITIAL_DELAY_MS,
-  DEFAULT_RECONNECT_MAX_DELAY_MS,
-  DEFAULT_INVALID_MESSAGE_ERROR,
-  DEFAULT_INVALID_SUBSCRIPTION_ERROR,
-  DEFAULT_ENABLE_WEBSOCKET,
-} from "./utils/constants.js";
-import {
-  getSubscribersToBeTriggered,
   validateIncomingMessage,
   validateMessageFormat,
-} from "./utils/messageHandler.js";
-import {
-  registerSubscriber,
-  validateSubscription,
-} from "./utils/subscriptionHandler.js";
+} from "../utils/validations.js";
+import { getSubscribersToBeTriggered } from "../utils/getSubscribers.js";
+import { validateSubscription } from "../utils/validateSubscribers.js";
+import { registerSubscriber } from "../utils/registerSubscribers.js";
 
 class EventMesh {
   //This guarantees that we don't duplicate the EventMesh instance
   private static instance: EventMesh | null = null;
   public static getInstance(options?: EventMeshConfig): EventMesh {
-    if (EventMesh.instance) {
-      return EventMesh.instance;
+    if (!EventMesh.instance) {
+      EventMesh.instance = new EventMesh(options);
     }
-
-    EventMesh.instance = new EventMesh(options);
     return EventMesh.instance;
   }
 
@@ -44,8 +44,8 @@ class EventMesh {
   private readonly reconnectMaxDelayMs: number;
   private readonly enableWebSocket: boolean;
   private readonly subscribers: EventMeshSubscribers = new Map<
-    TopicType,
-    Map<EventType, Set<EventMeshCallback>>
+    string,
+    Map<string, Set<EventMeshCallback>>
   >();
   private readonly pendingMessages: EventMeshMessage[] = [];
 
@@ -138,7 +138,11 @@ class EventMesh {
     }
 
     callbacks.forEach((callback) => {
-      callback(message);
+      try {
+        callback(message);
+      } catch (err) {
+        console.error(CALLBACK_ERROR, err);
+      }
     });
   };
 
@@ -185,7 +189,8 @@ class EventMesh {
       }
 
       this.localTrigger(validatedMessage.typedMessage);
-    } catch {
+    } catch (err) {
+      console.error(SUBSCRIBERS_ERROR, err);
       return;
     }
   };
@@ -218,6 +223,14 @@ class EventMesh {
       this.websocket.close();
       this.websocket = null;
     }
+
+    if (this.pendingMessages) {
+      this.pendingMessages.length = 0;
+    }
+
+    if (this.subscribers) {
+      this.subscribers.clear();
+    }
   };
 
   public publish = (
@@ -229,9 +242,7 @@ class EventMesh {
     const validationResp = validateMessageFormat(scope, topic, event, payload);
 
     if (!validationResp.isValid) {
-      throw new Error(
-        validationResp.errorMessage ?? DEFAULT_INVALID_MESSAGE_ERROR,
-      );
+      throw new Error(validationResp.errorMessage);
     }
 
     const message: EventMeshMessage = {

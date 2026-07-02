@@ -1,0 +1,14 @@
+{
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "outDir": "dist/mesh",
+    "lib": ["ES2020", "DOM"],
+    "types": []
+  },
+  "include": [
+    "src/mesh/**/*",
+    "src/typing/**/*",
+    "src/utils/**/*",
+    "src/mesh.ts"
+  ]
+}

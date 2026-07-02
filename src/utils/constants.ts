@@ -24,8 +24,19 @@ export const INVALID_EVENT_MULTIPLE_ASTERISK_MESSAGE =
   "Events can't have more than one asterisk (*)";
 export const INVALID_EVENT_MISSUSED_ASTERISK_MESSAGE =
   "Events wildcards must be used alone not as substring ('*' is valid, 'edited' is valid, 'edit*' is invalid)";
-
 export const INVALID_PAYLOAD = "Payload must be a Record<string, unknown>.";
 
-export const EVENT_MESH_ALREADY_STARTED =
-  "EventMesh already initialized. Call configure() before the first use.";
+export const SUBSCRIBERS_ERROR = "EventMesh - subscriber error";
+export const CALLBACK_ERROR = "EventMesh - callback error";
+
+// Mesh Specific Consts
+export const MESH_CONFIGURE_AFTER_INITIALIZATION =
+  "EventMesh already initialized. Call configureMesh() before the first use.";
+
+// Gateway Specific Consts
+export const EVENT_GATEWAY_ALREADY_STARTED =
+  "Event Gateway already initialized";
+export const GATEWAY_CONFIGURE_AFTER_INITIALIZATION =
+  "EventGateway already initialized. Call configureGateway() before the first use.";
+export const PORT_ALREADY_IN_USE = (port: number) =>
+  `Port ${port} is already in use.`;

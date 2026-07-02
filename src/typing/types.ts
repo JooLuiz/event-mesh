@@ -1,19 +1,14 @@
-export interface EventMeshConfig {
+export interface EventMeshBaseConfig {
   gatewayUrl?: string;
   gatewayPort?: number;
   reconnectInitialDelayMs?: number;
   reconnectMaxDelayMs?: number;
-  enableWebSocket?: boolean;
 }
 
 export type EventMeshScope = "local" | "distributed";
 export type EventMeshPayload = Record<string, unknown>;
 
-export interface EventMeshMessage {
+export interface EventMeshMessage extends BaseMessage {
   scope: EventMeshScope;
-  topic: string;
-  event: string;
   payload: EventMeshPayload;
 }
-
-export type EventMeshCallback = (message: EventMeshMessage) => void;

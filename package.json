@@ -3,20 +3,24 @@
   "version": "0.0.0",
   "description": "Event Mesh is a singleton library that allows better communication between modules and between server and client via websocket",
   "type": "module",
-  "main": "dist/index.js",
-  "types": "dist/index.d.ts",
   "files": [
     "dist"
   ],
   "exports": {
-    ".": {
-      "types": "./dist/index.d.ts",
-      "import": "./dist/index.js"
+    "./mesh": {
+      "types": "./dist/mesh/mesh.d.ts",
+      "import": "./dist/mesh/mesh.js"
+    },
+    "./gateway": {
+      "types": "./dist/gateway/gateway.d.ts",
+      "import": "./dist/gateway/gateway.js"
     }
   },
   "scripts": {
-    "build": "tsc -p tsconfig.json",
-    "dev": "tsc -p tsconfig.json --watch"
+    "build": "tsc -b tsconfig.mesh.json tsconfig.gateway.json",
+    "build:mesh": "tsc -p tsconfig.mesh.json",
+    "build:gateway": "tsc -p tsconfig.gateway.json",
+    "dev": "tsc -b tsconfig.mesh.json tsconfig.gateway.json --watch"
   },
   "repository": {
     "type": "git",
@@ -30,7 +34,18 @@
   ],
   "author": "João Luiz de Castro",
   "license": "MIT",
+  "dependencies": {},
+  "peerDependencies": {
+    "ws": "^8.19.0"
+  },
+  "peerDependenciesMeta": {
+    "ws": {
+      "optional": true
+    }
+  },
   "devDependencies": {
+    "@types/node": "^25.5.0",
+    "@types/ws": "^8.18.1",
     "typescript": "^5.9.3"
   },
   "bugs": {

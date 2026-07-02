@@ -1,0 +1,14 @@
+{
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "outDir": "dist/gateway",
+    "lib": ["ES2020"],
+    "types": ["node", "ws"]
+  },
+  "include": [
+    "src/gateway/**/*",
+    "src/typing/**/*",
+    "src/utils/**/*",
+    "src/gateway.ts"
+  ]
+}
