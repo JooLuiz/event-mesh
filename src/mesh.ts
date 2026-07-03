@@ -12,7 +12,6 @@ import { MESH_CONFIGURE_AFTER_INITIALIZATION } from "./utils/constants.js";
 
 let meshOptions: EventMeshConfig | undefined;
 let initialized = false;
-let cachedInstance: EventMesh | null = null;
 
 function configureMesh(options: EventMeshConfig): void {
   if (initialized) {
@@ -23,8 +22,7 @@ function configureMesh(options: EventMeshConfig): void {
 
 function getMesh(): EventMesh {
   initialized = true;
-  cachedInstance ??= EventMesh.getInstance(meshOptions);
-  return cachedInstance;
+  return EventMesh.getInstance(meshOptions);
 }
 
 const mesh = new Proxy({} as EventMesh, {

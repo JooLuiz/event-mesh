@@ -1,5 +1,9 @@
 //General Validations
-import type { EventMeshMessage } from "../typing/types.js";
+import type {
+  EventMeshMessage,
+  ValidationResponse,
+  ValidationResponseWithTypedMessage,
+} from "../typing/types.js";
 import {
   DEFAULT_INVALID_MESSAGE_ERROR,
   INVALID_EVENT_ASTERISK_MESSAGE,
@@ -18,14 +22,14 @@ const isObject = (obj: unknown): obj is Record<string, unknown> => {
   return typeof obj === "object" && obj !== null && !Array.isArray(obj);
 };
 
-const IsValidString = (str: unknown): str is String => {
+const isValidString = (str: unknown): str is string => {
   return typeof str === "string" && str.trim().length > 0;
 };
 
 //Message Validations
 
 const validateScope = (scope: unknown): ValidationResponse => {
-  if (!IsValidString(scope) || (scope !== "local" && scope !== "distributed")) {
+  if (!isValidString(scope) || (scope !== "local" && scope !== "distributed")) {
     return {
       isValid: false,
       errorMessage: INVALID_SCOPE_MESSAGE,
@@ -39,23 +43,21 @@ const validateTopic = (
   entireTopic: unknown,
   isMessage: boolean,
 ): ValidationResponse => {
-  if (!IsValidString(entireTopic)) {
+  if (!isValidString(entireTopic)) {
     return {
       isValid: false,
       errorMessage: INVALID_TOPIC_MESSAGE,
     };
   }
 
-  const validStringTopic: string = String(entireTopic);
-
-  if ((validStringTopic.match(/\:/g) ?? []).length > 1) {
+  if ((entireTopic.match(/\:/g) ?? []).length > 1) {
     return {
       isValid: false,
       errorMessage: INVALID_TOPIC_MULTIPLE_COLON_MESSAGE,
     };
   }
 
-  const [topic, id] = validStringTopic.split(":");
+  const [topic, id] = entireTopic.split(":");
   const amountOfAsteriskInTopic = (topic.match(/\*/g) ?? []).length;
   const amountOfAsteriskInId =
     typeof id === "string" ? (id.match(/\*/g) ?? []).length : 0;
@@ -84,16 +86,14 @@ const validateEvent = (
   event: unknown,
   isMessage: boolean,
 ): ValidationResponse => {
-  if (!IsValidString(event)) {
+  if (!isValidString(event)) {
     return {
       isValid: false,
       errorMessage: INVALID_EVENT_MESSAGE,
     };
   }
 
-  const validStringEvent: string = String(event);
-
-  const amountOfAsterisk = (validStringEvent.match(/\*/g) ?? []).length;
+  const amountOfAsterisk = (event.match(/\*/g) ?? []).length;
 
   if (isMessage && amountOfAsterisk !== 0) {
     return {
@@ -198,4 +198,5 @@ export {
   validateScope,
   validateEvent,
   validateMessageFormat,
+  isValidString,
 };

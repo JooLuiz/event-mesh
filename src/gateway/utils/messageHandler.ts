@@ -1,27 +1,23 @@
 import type { WebSocket } from "ws";
-import type { EventMeshMessage, EventMeshPayload } from "../../typing/types.js";
+import type {
+  EventMeshMessage,
+  EventMeshPayload,
+  GenericSubscribers,
+} from "../../typing/types.js";
 import type {
   GatewayIncomingMessage,
   GatewaySubscriberCallback,
   HandleIncomingMessageInput,
 } from "../typings/gatewayTypes.js";
 import { validateIncomingMessage } from "../../utils/validations.js";
-import { DEFAULT_INVALID_MESSAGE_ERROR } from "../../utils/constants.js";
+import {
+  DEFAULT_INVALID_MESSAGE_ERROR,
+  ERROR_IN_GATEWAY_MESSAGE,
+} from "../../utils/constants.js";
 import { getSubscribersToBeTriggered } from "../../utils/getSubscribers.js";
 
-const sendGatewayError = (
-  clientSocket: WebSocket,
-  reason: string,
-  payload: EventMeshPayload = {},
-): void => {
-  clientSocket.send(
-    JSON.stringify({
-      scope: "distributed",
-      topic: "gateway",
-      event: "gateway.error",
-      payload: { reason, ...payload },
-    }),
-  );
+const onGatewayError = (clientId: string, error: string) => {
+  console.error(ERROR_IN_GATEWAY_MESSAGE(clientId, error));
 };
 
 const rebroadcastToOtherClients = (
@@ -59,13 +55,16 @@ export const handleIncomingMessage = (
   try {
     stringedMessage = input.rawMessage.toString();
   } catch {
-    sendGatewayError(input.clientSocket, DEFAULT_INVALID_MESSAGE_ERROR);
+    if (input.handleMessageError) {
+      input.handleMessageError(DEFAULT_INVALID_MESSAGE_ERROR);
+    }
+    onGatewayError(input.clientId, DEFAULT_INVALID_MESSAGE_ERROR);
     return;
   }
   const validationResp = validateIncomingMessage(stringedMessage);
 
   if (!validationResp.isValid) {
-    sendGatewayError(input.clientSocket, validationResp.errorMessage);
+    onGatewayError(input.clientId, validationResp.errorMessage);
     return;
   }
 

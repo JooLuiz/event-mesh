@@ -6,18 +6,15 @@ import type {
   GatewaySubscriberCallback,
 } from "./typings/gatewayTypes.js";
 import { handleIncomingMessage } from "./utils/messageHandler.js";
-import type { EventMeshMessage } from "../typing/types.js";
-import { validateSubscription } from "../utils/validateSubscribers.js";
-import { registerSubscriber } from "../utils/registerSubscribers.js";
+import type { GenericSubscribers } from "../typing/types.js";
+import { validateSubscription } from "../utils/validateSubscription.js";
+import { registerSubscriber } from "../utils/registerSubscriber.js";
 import {
-  DEFAULT_INVALID_MESSAGE_ERROR,
   DEFAULT_INVALID_SUBSCRIPTION_ERROR,
   EVENT_GATEWAY_ALREADY_STARTED,
   PORT_ALREADY_IN_USE,
 } from "../utils/constants.js";
 import { validateMessageFormat } from "../utils/validations.js";
-
-type ClientId = string;
 
 class EventMeshGateway {
   //This guarantees that we don't duplicate the EventMeshGateway instance
@@ -33,10 +30,14 @@ class EventMeshGateway {
 
   //Private READONLY Variables
   private readonly gatewayPort: number;
-  private readonly onClientConnect?: (clientId: ClientId) => void;
-  private readonly onClientDisconnect?: (clientId: ClientId) => void;
+  private readonly onClientConnect?: (clientId: string) => void;
+  private readonly onClientDisconnect?: (clientId: string) => void;
+  private readonly onMessageError?: (
+    clientId: string,
+    errorMessage: string,
+  ) => void;
   private webSocketServer: WebSocketServer | null = null;
-  private readonly connectedClients = new Map<ClientId, WebSocket>();
+  private readonly connectedClients = new Map<string, WebSocket>();
   private readonly subscribers: GenericSubscribers<GatewaySubscriberCallback> =
     new Map<string, Map<string, Set<GatewaySubscriberCallback>>>();
 
@@ -45,12 +46,15 @@ class EventMeshGateway {
     this.gatewayPort = options?.gatewayPort ?? 3002;
     this.onClientConnect = options?.onClientConnect;
     this.onClientDisconnect = options?.onClientDisconnect;
+    this.onMessageError = options?.onMessageError;
   }
 
   public start = (): Promise<void> => {
     return new Promise((resolve, reject) => {
-      if (this.webSocketServer)
-        return Promise.reject(new Error(EVENT_GATEWAY_ALREADY_STARTED));
+      if (this.webSocketServer) {
+        reject(new Error(EVENT_GATEWAY_ALREADY_STARTED));
+        return;
+      }
 
       const webSocketServer = new WebSocketServer({ port: this.gatewayPort });
       this.webSocketServer = webSocketServer;
@@ -75,6 +79,9 @@ class EventMeshGateway {
               rawMessage,
               connectedClients: this.connectedClients,
               subscribers: this.subscribers,
+              handleMessageError: (errorMessage: string) => {
+                this.onMessageError?.(clientId, errorMessage);
+              },
             });
           });
 
@@ -118,19 +125,10 @@ class EventMeshGateway {
     );
 
     if (!validationResp.isValid) {
-      throw new Error(
-        validationResp.errorMessage ?? DEFAULT_INVALID_MESSAGE_ERROR,
-      );
+      throw new Error(validationResp.errorMessage);
     }
 
-    const wireMessage: EventMeshMessage = {
-      scope: "distributed",
-      topic: input.topic,
-      event: input.event,
-      payload: input.payload,
-    };
-
-    const serializedMessage = JSON.stringify(wireMessage);
+    const serializedMessage = JSON.stringify(validationResp.typedMessage);
 
     if (input.targetClientId) {
       const targetSocket = this.connectedClients.get(input.targetClientId);

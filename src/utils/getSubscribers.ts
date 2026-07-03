@@ -1,3 +1,5 @@
+import type { BaseMessage, GenericSubscribers } from "../typing/types.js";
+
 const getSubscribersToBeTriggered = <T>(
   subscribers: GenericSubscribers<T>,
   message: BaseMessage,

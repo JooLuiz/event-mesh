@@ -3,11 +3,13 @@ import type {
   EventMeshBaseConfig,
   EventMeshMessage,
   EventMeshPayload,
+  GenericSubscribers,
 } from "../../typing/types.js";
 
 export interface EventMeshGatewayConfig extends EventMeshBaseConfig {
   onClientConnect?: (clientId: string) => void;
   onClientDisconnect?: (clientId: string) => void;
+  onMessageError?: (clientId: string, errorMessage: string) => void;
 }
 
 export type GatewayIncomingMessage = Omit<EventMeshMessage, "scope">;
@@ -28,4 +30,5 @@ export interface HandleIncomingMessageInput {
   rawMessage: RawData;
   connectedClients: Map<string, WebSocket>;
   subscribers: GenericSubscribers<GatewaySubscriberCallback>;
+  handleMessageError: (errorMessage: string) => void;
 }

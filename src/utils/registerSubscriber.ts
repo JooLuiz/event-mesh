@@ -1,3 +1,5 @@
+import type { GenericSubscribers } from "../typing/types.js";
+
 const registerSubscriber = <T>(
   subscribers: GenericSubscribers<T>,
   topic: string,

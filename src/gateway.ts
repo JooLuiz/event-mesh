@@ -10,7 +10,6 @@ import { GATEWAY_CONFIGURE_AFTER_INITIALIZATION } from "./utils/constants.js";
 
 let gatewayOptions: EventMeshGatewayConfig | undefined;
 let initialized = false;
-let cachedInstance: EventMeshGateway | null = null;
 
 function configureGateway(options: EventMeshGatewayConfig): void {
   if (initialized) {
@@ -21,8 +20,7 @@ function configureGateway(options: EventMeshGatewayConfig): void {
 
 function getGateway(): EventMeshGateway {
   initialized = true;
-  cachedInstance ??= EventMeshGateway.getInstance(gatewayOptions);
-  return cachedInstance;
+  return EventMeshGateway.getInstance(gatewayOptions);
 }
 const gateway = new Proxy({} as EventMeshGateway, {
   get(_target, prop: keyof EventMeshGateway) {

@@ -3,6 +3,7 @@ export const DEFAULT_GATEWAY_PORT = 3002;
 export const DEFAULT_RECONNECT_INITIAL_DELAY_MS = 500;
 export const DEFAULT_RECONNECT_MAX_DELAY_MS = 5000;
 export const DEFAULT_ENABLE_WEBSOCKET = true;
+export const DEFAULT_PENDING_MESSAGES_MAX_SIZE = 2000;
 
 export const DEFAULT_INVALID_SUBSCRIPTION_ERROR =
   "This subscription is not valid, please fix it and try again";
@@ -25,9 +26,11 @@ export const INVALID_EVENT_MULTIPLE_ASTERISK_MESSAGE =
 export const INVALID_EVENT_MISSUSED_ASTERISK_MESSAGE =
   "Events wildcards must be used alone not as substring ('*' is valid, 'edited' is valid, 'edit*' is invalid)";
 export const INVALID_PAYLOAD = "Payload must be a Record<string, unknown>.";
+export const MESH_WEBSOCKET_CLIENT_NOT_INITIALIZED =
+  "Mesh WebSocket Client was not initialized properly, please try again.";
 
-export const SUBSCRIBERS_ERROR = "EventMesh - subscriber error";
-export const CALLBACK_ERROR = "EventMesh - callback error";
+export const INCOMING_MESSAGE_ERROR = "EventMesh - incoming message error";
+export const SUBSCRIBER_CALLBACK_ERROR = "EventMesh - suscriber callback error";
 
 // Mesh Specific Consts
 export const MESH_CONFIGURE_AFTER_INITIALIZATION =
@@ -40,3 +43,5 @@ export const GATEWAY_CONFIGURE_AFTER_INITIALIZATION =
   "EventGateway already initialized. Call configureGateway() before the first use.";
 export const PORT_ALREADY_IN_USE = (port: number) =>
   `Port ${port} is already in use.`;
+export const ERROR_IN_GATEWAY_MESSAGE = (clientId: string, error: string) =>
+  `An error happened when processing a message in client ${clientId}. Error: ${error}`;

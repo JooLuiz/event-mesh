@@ -1,0 +1,55 @@
+import type { EventMeshMessage } from "../../typing/types.js";
+import {
+  INCOMING_MESSAGE_ERROR,
+  SUBSCRIBER_CALLBACK_ERROR,
+} from "../../utils/constants.js";
+import { getSubscribersToBeTriggered } from "../../utils/getSubscribers.js";
+import {
+  isValidString,
+  validateIncomingMessage,
+} from "../../utils/validations.js";
+import type { EventMeshSubscribers } from "../typings/meshTypes.js";
+
+const triggerMessageToSubscribers = (
+  message: EventMeshMessage,
+  subscribers: EventMeshSubscribers,
+): void => {
+  const callbacks = getSubscribersToBeTriggered(subscribers, message);
+
+  if (!callbacks || callbacks.size === 0) {
+    return;
+  }
+
+  callbacks.forEach((callback) => {
+    try {
+      callback(message);
+    } catch (err) {
+      console.error(SUBSCRIBER_CALLBACK_ERROR, err);
+    }
+  });
+};
+
+const handleIncomingMessage = (
+  rawData: string | ArrayBuffer | Blob,
+  subscribers: EventMeshSubscribers,
+): void => {
+  if (!isValidString(rawData)) {
+    console.error("EventMesh - non-string message received", rawData);
+    return;
+  }
+
+  try {
+    const validatedMessage = validateIncomingMessage(rawData);
+
+    if (!validatedMessage.isValid || !validatedMessage.typedMessage) {
+      return;
+    }
+
+    triggerMessageToSubscribers(validatedMessage.typedMessage, subscribers);
+  } catch (err) {
+    console.error(INCOMING_MESSAGE_ERROR, err);
+    return;
+  }
+};
+
+export { handleIncomingMessage, triggerMessageToSubscribers };

@@ -1,6 +1,7 @@
 import type {
   EventMeshBaseConfig,
   EventMeshMessage,
+  GenericSubscribers,
 } from "../../typing/types.js";
 
 export interface EventMeshConfig extends EventMeshBaseConfig {
