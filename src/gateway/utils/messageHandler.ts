@@ -1,7 +1,6 @@
 import type { WebSocket } from "ws";
 import type {
   EventMeshMessage,
-  EventMeshPayload,
   GenericSubscribers,
 } from "../../typing/types.js";
 import type {
@@ -55,15 +54,14 @@ export const handleIncomingMessage = (
   try {
     stringedMessage = input.rawMessage.toString();
   } catch {
-    if (input.handleMessageError) {
-      input.handleMessageError(DEFAULT_INVALID_MESSAGE_ERROR);
-    }
+    input.handleMessageError?.(DEFAULT_INVALID_MESSAGE_ERROR);
     onGatewayError(input.clientId, DEFAULT_INVALID_MESSAGE_ERROR);
     return;
   }
   const validationResp = validateIncomingMessage(stringedMessage);
 
   if (!validationResp.isValid) {
+    input.handleMessageError?.(validationResp.errorMessage);
     onGatewayError(input.clientId, validationResp.errorMessage);
     return;
   }

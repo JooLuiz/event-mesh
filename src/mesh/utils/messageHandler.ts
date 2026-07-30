@@ -1,5 +1,6 @@
 import type { EventMeshMessage } from "../../typing/types.js";
 import {
+  DEFAULT_INVALID_MESSAGE_ERROR,
   INCOMING_MESSAGE_ERROR,
   SUBSCRIBER_CALLBACK_ERROR,
 } from "../../utils/constants.js";
@@ -34,7 +35,7 @@ const handleIncomingMessage = (
   subscribers: EventMeshSubscribers,
 ): void => {
   if (!isValidString(rawData)) {
-    console.error("EventMesh - non-string message received", rawData);
+    console.error(DEFAULT_INVALID_MESSAGE_ERROR, rawData);
     return;
   }
 

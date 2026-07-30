@@ -59,6 +59,7 @@ class EventMeshGateway {
       const webSocketServer = new WebSocketServer({ port: this.gatewayPort });
       this.webSocketServer = webSocketServer;
       webSocketServer.once("error", (serverError: NodeJS.ErrnoException) => {
+        this.webSocketServer = null;
         if (serverError.code === "EADDRINUSE") {
           reject(new Error(PORT_ALREADY_IN_USE(this.gatewayPort)));
           return;

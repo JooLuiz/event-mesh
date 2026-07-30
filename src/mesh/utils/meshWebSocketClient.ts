@@ -33,7 +33,7 @@ class MeshWebSocketClient {
   }
 
   public connect = (): void => {
-    if (this.closedManually) {
+    if (this.closedManually || this.websocket) {
       return;
     }
 
@@ -58,6 +58,8 @@ class MeshWebSocketClient {
     websocket.onclose = () => {
       this.handleClose();
     };
+
+    this.websocket = websocket;
   };
 
   public send = (message: EventMeshMessage): void => {
@@ -76,7 +78,7 @@ class MeshWebSocketClient {
       this.reconnectTimer = null;
     }
     if (this.websocket) {
-      this.websocket.close();
+      this.websocket!.close();
       this.websocket = null;
     }
     this.pendingMessages.clear();

@@ -30,7 +30,8 @@ export const MESH_WEBSOCKET_CLIENT_NOT_INITIALIZED =
   "Mesh WebSocket Client was not initialized properly, please try again.";
 
 export const INCOMING_MESSAGE_ERROR = "EventMesh - incoming message error";
-export const SUBSCRIBER_CALLBACK_ERROR = "EventMesh - suscriber callback error";
+export const SUBSCRIBER_CALLBACK_ERROR =
+  "EventMesh - subscriber callback error";
 
 // Mesh Specific Consts
 export const MESH_CONFIGURE_AFTER_INITIALIZATION =
