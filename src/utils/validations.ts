@@ -12,10 +12,12 @@ import {
   INVALID_EVENT_MULTIPLE_ASTERISK_MESSAGE,
   INVALID_PAYLOAD,
   INVALID_SCOPE_MESSAGE,
-  INVALID_TOPIC_ASTERISK_MESSAGE,
+  INVALID_TOPIC_EMPTY_WORD_MESSAGE,
   INVALID_TOPIC_MESSAGE,
-  INVALID_TOPIC_MISSUSED_ASTERISK_MESSAGE,
-  INVALID_TOPIC_MULTIPLE_COLON_MESSAGE,
+  INVALID_TOPIC_MISUSED_WILDCARD_MESSAGE,
+  INVALID_TOPIC_WILDCARD_ON_PUBLISH_MESSAGE,
+  TOPIC_WILDCARD_REGEX,
+  TOPIC_WORD_SEPARATOR,
 } from "./constants.js";
 
 const isObject = (obj: unknown): obj is Record<string, unknown> => {
@@ -40,43 +42,50 @@ const validateScope = (scope: unknown): ValidationResponse => {
 };
 
 const validateTopic = (
-  entireTopic: unknown,
+  topicInput: unknown,
   isMessage: boolean,
 ): ValidationResponse => {
-  if (!isValidString(entireTopic)) {
+  if (!isValidString(topicInput)) {
     return {
       isValid: false,
       errorMessage: INVALID_TOPIC_MESSAGE,
     };
   }
 
-  if ((entireTopic.match(/\:/g) ?? []).length > 1) {
+  const topicWords = topicInput.split(TOPIC_WORD_SEPARATOR);
+  const hasEmptyWord = topicWords.some((topicWord) => topicWord.length === 0);
+
+  if (hasEmptyWord) {
     return {
       isValid: false,
-      errorMessage: INVALID_TOPIC_MULTIPLE_COLON_MESSAGE,
+      errorMessage: INVALID_TOPIC_EMPTY_WORD_MESSAGE,
     };
   }
 
-  const [topic, id] = entireTopic.split(":");
-  const amountOfAsteriskInTopic = (topic.match(/\*/g) ?? []).length;
-  const amountOfAsteriskInId =
-    typeof id === "string" ? (id.match(/\*/g) ?? []).length : 0;
+  if (isMessage) {
+    const hasAnyWildcards = topicWords.some((topicWord) =>
+      TOPIC_WILDCARD_REGEX.test(topicWord),
+    );
 
-  if (isMessage && (amountOfAsteriskInTopic > 0 || amountOfAsteriskInId > 0)) {
-    return {
-      isValid: false,
-      errorMessage: INVALID_TOPIC_ASTERISK_MESSAGE,
-    };
+    if (hasAnyWildcards) {
+      return {
+        isValid: false,
+        errorMessage: INVALID_TOPIC_WILDCARD_ON_PUBLISH_MESSAGE,
+      };
+    }
   }
 
-  if (
-    (topic !== "*" && amountOfAsteriskInTopic > 0) ||
-    (id !== "*" && amountOfAsteriskInId > 0)
-  ) {
-    return {
-      isValid: false,
-      errorMessage: INVALID_TOPIC_MISSUSED_ASTERISK_MESSAGE,
-    };
+  for (const topicWord of topicWords) {
+    const isEntireWordWildcard = topicWord === "*" || topicWord === "#";
+    if (isEntireWordWildcard) continue;
+
+    const hasEmbeddedWildcard = TOPIC_WILDCARD_REGEX.test(topicWord);
+    if (hasEmbeddedWildcard) {
+      return {
+        isValid: false,
+        errorMessage: INVALID_TOPIC_MISUSED_WILDCARD_MESSAGE,
+      };
+    }
   }
 
   return { isValid: true };

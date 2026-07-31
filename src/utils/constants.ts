@@ -4,6 +4,10 @@ export const DEFAULT_RECONNECT_INITIAL_DELAY_MS = 500;
 export const DEFAULT_RECONNECT_MAX_DELAY_MS = 5000;
 export const DEFAULT_ENABLE_WEBSOCKET = true;
 export const DEFAULT_PENDING_MESSAGES_MAX_SIZE = 2000;
+export const TOPIC_WORD_SEPARATOR = ".";
+export const SINGLE_WORD_WILDCARD = "*";
+export const MULTI_WORD_WILDCARD = "#";
+export const TOPIC_WILDCARD_REGEX = /[*#]/;
 
 export const DEFAULT_INVALID_SUBSCRIPTION_ERROR =
   "This subscription is not valid, please fix it and try again";
@@ -12,12 +16,12 @@ export const DEFAULT_INVALID_MESSAGE_ERROR =
 export const INVALID_SCOPE_MESSAGE =
   "Message Scope must be either 'local' or 'distributed'";
 export const INVALID_TOPIC_MESSAGE = "Topics must be a valid string";
-export const INVALID_TOPIC_MULTIPLE_COLON_MESSAGE =
-  "Message Topic can have at max one ':' in it";
-export const INVALID_TOPIC_ASTERISK_MESSAGE =
-  "Message Topic can't have an asterisk (*) when publishing a message";
-export const INVALID_TOPIC_MISSUSED_ASTERISK_MESSAGE =
-  "Topics wildcards must be used alone not as substring ('*:123' is valid, 'cart:*' is valid, 'produc*:123' is invalid)";
+export const INVALID_TOPIC_EMPTY_WORD_MESSAGE =
+  "Topic words (separated by '.') cannot be empty. Check for leading, trailing or duplicated dots.";
+export const INVALID_TOPIC_WILDCARD_ON_PUBLISH_MESSAGE =
+  "Message Topic can't contain wildcards ('*' or '#') when publishing a message";
+export const INVALID_TOPIC_MISUSED_WILDCARD_MESSAGE =
+  "Topic wildcards must be an entire word ('cart.*.edit' is valid, 'cart.#' is valid, 'car*.edit' is invalid)";
 export const INVALID_EVENT_MESSAGE = "Events must be a valid string";
 export const INVALID_EVENT_ASTERISK_MESSAGE =
   "Message Event can't have an asterisk (*) when publishing a message";

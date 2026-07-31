@@ -1,41 +1,46 @@
 import type { BaseMessage, GenericSubscribers } from "../typing/types.js";
+import { doesTopicPatternMatch } from "../utils/topicPatternMatcher.js";
 
 const getSubscribersToBeTriggered = <T>(
   subscribers: GenericSubscribers<T>,
   message: BaseMessage,
 ): Set<T> => {
-  const callbacks = new Set<T>();
+  const matchingCallbacks = new Set<T>();
 
-  const [topic, id] = message.topic.split(":");
+  const { topic: publishedTopic, event: publishedEvent } = message;
 
-  const { event } = message;
+  for (const subscriberTopicPattern of subscribers.keys()) {
+    const topicMatches = doesTopicPatternMatch(
+      subscriberTopicPattern,
+      publishedTopic,
+    );
 
-  for (const topicPattern of subscribers.keys()) {
-    const [subTopic, subId] = topicPattern.split(":");
-    const isValidTopic =
-      (subTopic === topic || subTopic === "*") &&
-      (subId === id || subId === "*");
+    if (!topicMatches) continue;
 
-    if (!isValidTopic) continue;
+    const subscribedEventMap = subscribers.get(subscriberTopicPattern);
 
-    const subscribedTopicMap = subscribers.get(topicPattern);
+    if (!subscribedEventMap) continue;
 
-    if (!subscribedTopicMap) continue;
+    for (const subscriberEventPattern of subscribedEventMap.keys()) {
+      const eventMatches =
+        subscriberEventPattern === publishedEvent ||
+        subscriberEventPattern === "*";
 
-    for (const eventPattern of subscribedTopicMap.keys()) {
-      const isValidEvent = eventPattern === event || eventPattern === "*";
+      if (!eventMatches) continue;
 
-      if (!isValidEvent) continue;
+      const registeredCallbacks = subscribedEventMap.get(
+        subscriberEventPattern,
+      );
 
-      const subscribedEventCallback = subscribedTopicMap.get(eventPattern);
+      if (!registeredCallbacks) continue;
 
-      if (!subscribedEventCallback) continue;
-
-      subscribedEventCallback.forEach((callback) => callbacks.add(callback));
+      registeredCallbacks.forEach((callback) =>
+        matchingCallbacks.add(callback),
+      );
     }
   }
 
-  return callbacks;
+  return matchingCallbacks;
 };
 
 export { getSubscribersToBeTriggered };
