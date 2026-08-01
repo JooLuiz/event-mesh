@@ -4,6 +4,7 @@ import type {
   EventMeshGatewayConfig,
   GatewayPublishInput,
   GatewaySubscriberCallback,
+  GatewaySubscriberErrorContext,
 } from "./typings/gatewayTypes.js";
 import { handleIncomingMessage } from "./utils/messageHandler.js";
 import type { GenericSubscribers } from "../typing/types.js";
@@ -32,9 +33,9 @@ class EventMeshGateway {
   private readonly gatewayPort: number;
   private readonly onClientConnect?: (clientId: string) => void;
   private readonly onClientDisconnect?: (clientId: string) => void;
-  private readonly onMessageError?: (
-    clientId: string,
-    errorMessage: string,
+  private readonly onMessageError?: (clientId: string, error: unknown) => void;
+  private readonly onSubscriberError?: (
+    context: GatewaySubscriberErrorContext,
   ) => void;
   private webSocketServer: WebSocketServer | null = null;
   private readonly connectedClients = new Map<string, WebSocket>();
@@ -47,6 +48,7 @@ class EventMeshGateway {
     this.onClientConnect = options?.onClientConnect;
     this.onClientDisconnect = options?.onClientDisconnect;
     this.onMessageError = options?.onMessageError;
+    this.onSubscriberError = options?.onSubscriberError;
   }
 
   public start = (): Promise<void> => {
@@ -80,8 +82,13 @@ class EventMeshGateway {
               rawMessage,
               connectedClients: this.connectedClients,
               subscribers: this.subscribers,
-              handleMessageError: (errorMessage: string) => {
-                this.onMessageError?.(clientId, errorMessage);
+              handleMessageError: (error: unknown) => {
+                this.onMessageError?.(clientId, error);
+              },
+              handleSubscriberError: (
+                context: Omit<GatewaySubscriberErrorContext, "clientId">,
+              ) => {
+                this.onSubscriberError?.({ clientId, ...context });
               },
             });
           });

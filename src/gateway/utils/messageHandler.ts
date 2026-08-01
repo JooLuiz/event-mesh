@@ -6,17 +6,44 @@ import type {
 import type {
   GatewayIncomingMessage,
   GatewaySubscriberCallback,
+  GatewaySubscriberErrorContext,
   HandleIncomingMessageInput,
 } from "../typings/gatewayTypes.js";
 import { validateIncomingMessage } from "../../utils/validations.js";
 import {
-  DEFAULT_INVALID_MESSAGE_ERROR,
   ERROR_IN_GATEWAY_MESSAGE,
+  GATEWAY_SUBSCRIBER_ERROR,
 } from "../../utils/constants.js";
 import { getSubscribersToBeTriggered } from "../../utils/getSubscribers.js";
 
-const onGatewayError = (clientId: string, error: string) => {
+const reportMessageError = (
+  handleMessageError: ((error: unknown) => void) | undefined,
+  clientId: string,
+  error: unknown,
+) => {
+  if (handleMessageError) {
+    handleMessageError(error);
+    return;
+  }
   console.error(ERROR_IN_GATEWAY_MESSAGE(clientId, error));
+};
+
+const reportSubscriberError = (
+  handleSubscriberError:
+    | ((context: Omit<GatewaySubscriberErrorContext, "clientId">) => void)
+    | undefined,
+  incomingMessage: GatewayIncomingMessage & { clientId: string },
+  subscriberError: unknown,
+) => {
+  if (handleSubscriberError) {
+    handleSubscriberError({
+      topic: incomingMessage.topic,
+      event: incomingMessage.event,
+      error: subscriberError,
+    });
+    return;
+  }
+  console.error(GATEWAY_SUBSCRIBER_ERROR, subscriberError);
 };
 
 const rebroadcastToOtherClients = (
@@ -35,6 +62,9 @@ const rebroadcastToOtherClients = (
 const notifyGatewaySubscribers = (
   subscribers: GenericSubscribers<GatewaySubscriberCallback>,
   incomingMessage: GatewayIncomingMessage & { clientId: string },
+  handleSubscriberError?: (
+    context: Omit<GatewaySubscriberErrorContext, "clientId">,
+  ) => void,
 ): void => {
   const callbacks = getSubscribersToBeTriggered(subscribers, incomingMessage);
 
@@ -42,8 +72,26 @@ const notifyGatewaySubscribers = (
     return;
   }
 
-  callbacks.forEach((callback) => {
-    callback(incomingMessage);
+  callbacks.forEach((subscriberCallback) => {
+    try {
+      const callbackResult = subscriberCallback(incomingMessage);
+      const isPromiseResult = callbackResult instanceof Promise;
+      if (isPromiseResult) {
+        callbackResult.catch((asyncCallbackError: unknown) => {
+          reportSubscriberError(
+            handleSubscriberError,
+            incomingMessage,
+            asyncCallbackError,
+          );
+        });
+      }
+    } catch (syncCallbackError) {
+      reportSubscriberError(
+        handleSubscriberError,
+        incomingMessage,
+        syncCallbackError,
+      );
+    }
   });
 };
 
@@ -53,16 +101,18 @@ export const handleIncomingMessage = (
   let stringedMessage;
   try {
     stringedMessage = input.rawMessage.toString();
-  } catch {
-    input.handleMessageError?.(DEFAULT_INVALID_MESSAGE_ERROR);
-    onGatewayError(input.clientId, DEFAULT_INVALID_MESSAGE_ERROR);
+  } catch (error) {
+    reportMessageError(input.handleMessageError, input.clientId, error);
     return;
   }
   const validationResp = validateIncomingMessage(stringedMessage);
 
   if (!validationResp.isValid) {
-    input.handleMessageError?.(validationResp.errorMessage);
-    onGatewayError(input.clientId, validationResp.errorMessage);
+    reportMessageError(
+      input.handleMessageError,
+      input.clientId,
+      new Error(validationResp.errorMessage),
+    );
     return;
   }
 
@@ -74,10 +124,14 @@ export const handleIncomingMessage = (
     typedMessage,
   );
 
-  notifyGatewaySubscribers(input.subscribers, {
-    clientId: input.clientId,
-    topic: typedMessage.topic,
-    event: typedMessage.event,
-    payload: typedMessage.payload,
-  });
+  notifyGatewaySubscribers(
+    input.subscribers,
+    {
+      clientId: input.clientId,
+      topic: typedMessage.topic,
+      event: typedMessage.event,
+      payload: typedMessage.payload,
+    },
+    input.handleSubscriberError,
+  );
 };

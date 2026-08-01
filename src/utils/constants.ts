@@ -52,5 +52,7 @@ export const GATEWAY_CONFIGURE_AFTER_INITIALIZATION =
   "EventGateway already initialized. Call configureGateway() before the first use.";
 export const PORT_ALREADY_IN_USE = (port: number) =>
   `Port ${port} is already in use.`;
-export const ERROR_IN_GATEWAY_MESSAGE = (clientId: string, error: string) =>
+export const ERROR_IN_GATEWAY_MESSAGE = (clientId: string, error: unknown) =>
   `An error happened when processing a message in client ${clientId}. Error: ${error}`;
+export const GATEWAY_SUBSCRIBER_ERROR =
+  "EventGateway - subscriber callback error";
