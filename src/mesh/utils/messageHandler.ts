@@ -1,8 +1,10 @@
-import type { EventMeshMessage } from "../../typing/types.js";
+import type {
+  DeliveryScheduler,
+  EventMeshMessage,
+} from "../../typing/types.js";
 import {
   DEFAULT_INVALID_MESSAGE_ERROR,
   INCOMING_MESSAGE_ERROR,
-  SUBSCRIBER_CALLBACK_ERROR,
 } from "../../utils/constants.js";
 import { getSubscribersToBeTriggered } from "../../utils/getSubscribers.js";
 import {
@@ -14,25 +16,21 @@ import type { EventMeshSubscribers } from "../typings/meshTypes.js";
 const triggerMessageToSubscribers = (
   message: EventMeshMessage,
   subscribers: EventMeshSubscribers,
+  deliveryScheduler: DeliveryScheduler,
 ): void => {
-  const callbacks = getSubscribersToBeTriggered(subscribers, message);
+  const matchingCallbacks = getSubscribersToBeTriggered(subscribers, message);
 
-  if (!callbacks || callbacks.size === 0) {
+  if (!matchingCallbacks || matchingCallbacks.size === 0) {
     return;
   }
 
-  callbacks.forEach((callback) => {
-    try {
-      callback(message);
-    } catch (err) {
-      console.error(SUBSCRIBER_CALLBACK_ERROR, err);
-    }
-  });
+  deliveryScheduler.scheduleDelivery(message, matchingCallbacks);
 };
 
 const handleIncomingMessage = (
   rawData: string | ArrayBuffer | Blob,
   subscribers: EventMeshSubscribers,
+  deliveryScheduler: DeliveryScheduler,
 ): void => {
   if (!isValidString(rawData)) {
     console.error(DEFAULT_INVALID_MESSAGE_ERROR, rawData);
@@ -46,7 +44,11 @@ const handleIncomingMessage = (
       return;
     }
 
-    triggerMessageToSubscribers(validatedMessage.typedMessage, subscribers);
+    triggerMessageToSubscribers(
+      validatedMessage.typedMessage,
+      subscribers,
+      deliveryScheduler,
+    );
   } catch (err) {
     console.error(INCOMING_MESSAGE_ERROR, err);
     return;

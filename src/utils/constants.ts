@@ -1,3 +1,5 @@
+import type { DeliveryMode } from "../typing/types.js";
+
 export const DEFAULT_GATEWAY_URL = "ws://localhost";
 export const DEFAULT_GATEWAY_PORT = 3002;
 export const DEFAULT_RECONNECT_INITIAL_DELAY_MS = 500;
@@ -8,6 +10,8 @@ export const TOPIC_WORD_SEPARATOR = ".";
 export const SINGLE_WORD_WILDCARD = "*";
 export const MULTI_WORD_WILDCARD = "#";
 export const TOPIC_WILDCARD_REGEX = /[*#]/;
+export const DEFAULT_DELIVERY_MODE: DeliveryMode = "synchronous";
+export const DEFAULT_MAX_ITERATIONS_PER_TICK = 500;
 
 export const DEFAULT_INVALID_SUBSCRIPTION_ERROR =
   "This subscription is not valid, please fix it and try again";

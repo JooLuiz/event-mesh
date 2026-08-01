@@ -11,8 +11,10 @@ import {
   DEFAULT_RECONNECT_MAX_DELAY_MS,
   DEFAULT_PENDING_MESSAGES_MAX_SIZE,
   MESH_WEBSOCKET_CLIENT_NOT_INITIALIZED,
+  DEFAULT_DELIVERY_MODE,
 } from "../utils/constants.js";
 import type {
+  DeliveryScheduler,
   EventMeshMessage,
   EventMeshPayload,
   EventMeshScope,
@@ -26,6 +28,7 @@ import {
   handleIncomingMessage,
   triggerMessageToSubscribers,
 } from "./utils/messageHandler.js";
+import { createDeliveryScheduler } from "./utils/schedulers/createDeliveryScheduler.js";
 
 class EventMesh {
   //This guarantees that we don't duplicate the EventMesh instance
@@ -43,22 +46,26 @@ class EventMesh {
     string,
     Map<string, Set<EventMeshCallback>>
   >();
+  private readonly deliveryScheduler: DeliveryScheduler;
 
   //General Variables
   private webSocketClient: MeshWebSocketClient | null;
 
   private triggerMessageToSocket = (message: EventMeshMessage): void => {
     if (!this.enableWebSocket) return;
-
     if (!this.webSocketClient) {
       throw new Error(MESH_WEBSOCKET_CLIENT_NOT_INITIALIZED);
     }
-
     this.webSocketClient.send(message);
   };
 
   //Constructor
   private constructor(options?: EventMeshConfig) {
+    this.deliveryScheduler = createDeliveryScheduler(
+      options?.deliveryMode ?? DEFAULT_DELIVERY_MODE,
+      options?.deliverySchedulerConfig,
+    );
+
     const gatewayUrl = options?.gatewayUrl ?? DEFAULT_GATEWAY_URL;
     const gatewayPort = options?.gatewayPort ?? DEFAULT_GATEWAY_PORT;
     this.enableWebSocket = options?.enableWebSocket ?? DEFAULT_ENABLE_WEBSOCKET;
@@ -82,7 +89,12 @@ class EventMesh {
       reconnectMaxDelayMs:
         options?.reconnectMaxDelayMs ?? DEFAULT_RECONNECT_MAX_DELAY_MS,
       pendingMessages,
-      onMessage: (rawData) => handleIncomingMessage(rawData, this.subscribers),
+      onMessage: (rawData) =>
+        handleIncomingMessage(
+          rawData,
+          this.subscribers,
+          this.deliveryScheduler,
+        ),
     });
 
     this.webSocketClient.connect();
@@ -98,6 +110,7 @@ class EventMesh {
       EventMesh.instance = null;
     }
 
+    this.deliveryScheduler.clear();
     this.subscribers.clear();
   };
 
@@ -113,7 +126,11 @@ class EventMesh {
       throw new Error(validationResp.errorMessage);
     }
 
-    triggerMessageToSubscribers(validationResp.typedMessage, this.subscribers);
+    triggerMessageToSubscribers(
+      validationResp.typedMessage,
+      this.subscribers,
+      this.deliveryScheduler,
+    );
 
     if (scope === "distributed" && this.enableWebSocket) {
       this.triggerMessageToSocket(validationResp.typedMessage);

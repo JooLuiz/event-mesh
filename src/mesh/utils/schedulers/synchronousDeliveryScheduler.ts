@@ -1,0 +1,25 @@
+import type { EventMeshCallback } from "../../typings/meshTypes.js";
+import type {
+  DeliveryScheduler,
+  EventMeshMessage,
+} from "../../../typing/types.js";
+import { SUBSCRIBER_CALLBACK_ERROR } from "../../../utils/constants.js";
+
+class SynchronousDeliveryScheduler implements DeliveryScheduler {
+  public scheduleDelivery = (
+    message: EventMeshMessage,
+    subscriberCallback: Set<EventMeshCallback>,
+  ): void => {
+    subscriberCallback.forEach((matchingCallback: EventMeshCallback) => {
+      try {
+        matchingCallback(message);
+      } catch (callbackError) {
+        console.error(SUBSCRIBER_CALLBACK_ERROR, callbackError);
+      }
+    });
+  };
+
+  public clear = (): void => {};
+}
+
+export { SynchronousDeliveryScheduler };
