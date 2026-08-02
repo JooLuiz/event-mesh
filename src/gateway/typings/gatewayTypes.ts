@@ -9,13 +9,21 @@ import type {
 export interface EventMeshGatewayConfig extends EventMeshBaseConfig {
   onClientConnect?: (clientId: string) => void;
   onClientDisconnect?: (clientId: string) => void;
-  onMessageError?: (clientId: string, errorMessage: string) => void;
+  onMessageError?: (clientId: string, error: unknown) => void;
+  onSubscriberError?: (context: GatewaySubscriberErrorContext) => void;
+}
+
+export interface GatewaySubscriberErrorContext {
+  clientId: string;
+  topic: string;
+  event: string;
+  error: unknown;
 }
 
 export type GatewayIncomingMessage = Omit<EventMeshMessage, "scope">;
 export type GatewaySubscriberCallback = (
   message: GatewayIncomingMessage & { clientId: string },
-) => void;
+) => void | Promise<void>;
 
 export interface GatewayPublishInput {
   topic: string;
@@ -30,5 +38,8 @@ export interface HandleIncomingMessageInput {
   rawMessage: RawData;
   connectedClients: Map<string, WebSocket>;
   subscribers: GenericSubscribers<GatewaySubscriberCallback>;
-  handleMessageError: (errorMessage: string) => void;
+  handleMessageError: (error: unknown) => void;
+  handleSubscriberError: (
+    context: Omit<GatewaySubscriberErrorContext, "clientId">,
+  ) => void;
 }
