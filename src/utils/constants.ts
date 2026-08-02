@@ -1,5 +1,10 @@
-import type { DeliveryMode } from "../typing/types.js";
+import type {
+  DeliveryMode,
+  MessageOrigin,
+  PeerRebroadcastPolicy,
+} from "../typing/types.js";
 
+// Default Values
 export const DEFAULT_GATEWAY_URL = "ws://localhost";
 export const DEFAULT_GATEWAY_PORT = 3002;
 export const DEFAULT_RECONNECT_INITIAL_DELAY_MS = 500;
@@ -12,7 +17,13 @@ export const MULTI_WORD_WILDCARD = "#";
 export const TOPIC_WILDCARD_REGEX = /[*#]/;
 export const DEFAULT_DELIVERY_MODE: DeliveryMode = "synchronous";
 export const DEFAULT_MAX_ITERATIONS_PER_TICK = 500;
+export const DEFAULT_BROADCAST_TO_PEERS = false;
+export const DEFAULT_PEER_REBROADCAST_POLICY: PeerRebroadcastPolicy =
+  "perMessage";
+export const MESH_ORIGIN: MessageOrigin = "mesh";
+export const GATEWAY_ORIGIN: MessageOrigin = "gateway";
 
+// Default Shared Error Messages
 export const DEFAULT_INVALID_SUBSCRIPTION_ERROR =
   "This subscription is not valid, please fix it and try again";
 export const DEFAULT_INVALID_MESSAGE_ERROR =
@@ -36,16 +47,21 @@ export const INVALID_EVENT_MISSUSED_ASTERISK_MESSAGE =
 export const INVALID_PAYLOAD = "Payload must be a Record<string, unknown>.";
 export const MESH_WEBSOCKET_CLIENT_NOT_INITIALIZED =
   "Mesh WebSocket Client was not initialized properly, please try again.";
+export const INVALID_BROADCAST_TO_PEERS =
+  "Property 'broadcastToPeers' must be a boolean.";
+export const INVALID_TIMESTAMP =
+  "Property 'timestamp' must be a positive number.";
+export const INVALID_ORIGIN =
+  "Property 'origin' must be either 'mesh' or 'gateway'.";
 
+// EventMesh Specific Error Messages
 export const INCOMING_MESSAGE_ERROR = "EventMesh - incoming message error";
 export const SUBSCRIBER_CALLBACK_ERROR =
   "EventMesh - subscriber callback error";
-
-// Mesh Specific Consts
 export const MESH_CONFIGURE_AFTER_INITIALIZATION =
   "EventMesh already initialized. Call configureMesh() before the first use.";
 
-// Gateway Specific Consts
+// EventGateway Specific Error Messages
 export const EVENT_GATEWAY_ALREADY_STARTED =
   "Event Gateway already initialized";
 export const GATEWAY_CONFIGURE_AFTER_INITIALIZATION =

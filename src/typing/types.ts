@@ -36,12 +36,21 @@ export interface EventMeshBaseConfig {
   deliverySchedulerConfig?: DeliverySchedulerConfig;
 }
 
+export type MessageOrigin = "mesh" | "gateway";
+export type PeerRebroadcastPolicy = "never" | "always" | "perMessage";
 export type EventMeshScope = "local" | "distributed";
 export type EventMeshPayload = Record<string, unknown>;
+
+export interface PublishOptions {
+  broadcastToPeers?: boolean;
+}
 
 export interface EventMeshMessage extends BaseMessage {
   scope: EventMeshScope;
   payload: EventMeshPayload;
+  broadcastToPeers: boolean;
+  timestamp: number;
+  origin: MessageOrigin;
 }
 
 export interface TopicQueueState<

@@ -7,6 +7,8 @@ import type {
   EventMeshMessage,
   EventMeshPayload,
   EventMeshScope,
+  MessageOrigin,
+  PublishOptions,
 } from "./typing/types.js";
 import { MESH_CONFIGURE_AFTER_INITIALIZATION } from "./utils/constants.js";
 
@@ -42,6 +44,8 @@ export type {
   EventMeshPayload,
   EventMeshMessage,
   EventMeshCallback,
+  PublishOptions,
+  MessageOrigin,
 };
 export default mesh;
 export { EventMesh, configureMesh };

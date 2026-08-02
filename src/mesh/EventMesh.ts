@@ -12,12 +12,14 @@ import {
   DEFAULT_PENDING_MESSAGES_MAX_SIZE,
   MESH_WEBSOCKET_CLIENT_NOT_INITIALIZED,
   DEFAULT_DELIVERY_MODE,
+  MESH_ORIGIN,
 } from "../utils/constants.js";
 import type {
   DeliveryScheduler,
   EventMeshMessage,
   EventMeshPayload,
   EventMeshScope,
+  PublishOptions,
 } from "../typing/types.js";
 import { validateMessageFormat } from "../utils/validations.js";
 import { validateSubscription } from "../utils/validateSubscription.js";
@@ -119,8 +121,16 @@ class EventMesh {
     event: string,
     payload: EventMeshPayload,
     scope: EventMeshScope = "local",
+    options?: PublishOptions,
   ): void => {
-    const validationResp = validateMessageFormat(scope, topic, event, payload);
+    const validationResp = validateMessageFormat(
+      scope,
+      topic,
+      event,
+      payload,
+      MESH_ORIGIN,
+      options?.broadcastToPeers,
+    );
 
     if (!validationResp.isValid) {
       throw new Error(validationResp.errorMessage);
