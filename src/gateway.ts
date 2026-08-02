@@ -7,6 +7,7 @@ import type {
 } from "./gateway/typings/gatewayTypes.js";
 import type { EventMeshPayload } from "./typing/types.js";
 import { GATEWAY_CONFIGURE_AFTER_INITIALIZATION } from "./utils/constants.js";
+import { validateEventGatewayConfigs } from "./utils/validations.js";
 
 let gatewayOptions: EventMeshGatewayConfig | undefined;
 let initialized = false;
@@ -15,6 +16,8 @@ function configureGateway(options: EventMeshGatewayConfig): void {
   if (initialized) {
     throw new Error(GATEWAY_CONFIGURE_AFTER_INITIALIZATION);
   }
+  const hasValidConfigs = validateEventGatewayConfigs(options);
+  if (!hasValidConfigs.isValid) throw new Error(hasValidConfigs.errorMessage);
   gatewayOptions = options;
 }
 

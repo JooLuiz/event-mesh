@@ -8,18 +8,23 @@ import {
   DEFAULT_BROADCAST_TO_PEERS,
   DEFAULT_INVALID_MESSAGE_ERROR,
   INVALID_BROADCAST_TO_PEERS,
+  INVALID_DELIVERY_MODE,
   INVALID_EVENT_ASTERISK_MESSAGE,
   INVALID_EVENT_MESSAGE,
   INVALID_EVENT_MISSUSED_ASTERISK_MESSAGE,
   INVALID_EVENT_MULTIPLE_ASTERISK_MESSAGE,
   INVALID_ORIGIN,
+  INVALID_OVERFLOW_POLICY,
   INVALID_PAYLOAD,
+  INVALID_PEER_REBROADCAST_POLICY,
   INVALID_SCOPE_MESSAGE,
   INVALID_TIMESTAMP,
   INVALID_TOPIC_EMPTY_WORD_MESSAGE,
   INVALID_TOPIC_MESSAGE,
   INVALID_TOPIC_MISUSED_WILDCARD_MESSAGE,
   INVALID_TOPIC_WILDCARD_ON_PUBLISH_MESSAGE,
+  MESH_CONFIG_MUST_BE_AN_OBJECT,
+  MESH_DELIVERY_SCHEDULE_CONFIG_MUST_BE_AN_OBJECT,
   TOPIC_WILDCARD_REGEX,
   TOPIC_WORD_SEPARATOR,
 } from "./constants.js";
@@ -288,6 +293,105 @@ const validateIncomingMessage = (
   }
 };
 
+const validateOverflowPolicy = (
+  overflowPolicy: unknown,
+): ValidationResponse => {
+  if (
+    overflowPolicy !== "dropOldest" &&
+    overflowPolicy !== "dropNewest" &&
+    overflowPolicy !== "rejectIncoming"
+  ) {
+    return { isValid: false, errorMessage: INVALID_OVERFLOW_POLICY };
+  }
+
+  return { isValid: true };
+};
+
+const validateDeliveryModes = (deliveryMode: unknown): ValidationResponse => {
+  if (
+    deliveryMode !== "synchronous" &&
+    deliveryMode !== "sequential" &&
+    deliveryMode !== "perTopic"
+  ) {
+    return { isValid: false, errorMessage: INVALID_DELIVERY_MODE };
+  }
+
+  return { isValid: true };
+};
+
+const validateEventMeshConfigs = (config: unknown): ValidationResponse => {
+  if (config === undefined) return { isValid: true };
+
+  if (!isObject(config)) {
+    return { isValid: false, errorMessage: MESH_CONFIG_MUST_BE_AN_OBJECT };
+  }
+
+  if (config.deliveryMode !== undefined) {
+    const deliveryModeValidationResp = validateDeliveryModes(
+      config.deliveryMode,
+    );
+    if (!deliveryModeValidationResp.isValid) return deliveryModeValidationResp;
+  }
+
+  if (config.pendingMessagesOverflowPolicy !== undefined) {
+    const overflowPolicyValidationResp = validateOverflowPolicy(
+      config.pendingMessagesOverflowPolicy,
+    );
+    if (!overflowPolicyValidationResp.isValid)
+      return overflowPolicyValidationResp;
+  }
+
+  if (config.deliverySchedulerConfig !== undefined) {
+    if (!isObject(config.deliverySchedulerConfig)) {
+      return {
+        isValid: false,
+        errorMessage: MESH_DELIVERY_SCHEDULE_CONFIG_MUST_BE_AN_OBJECT,
+      };
+    }
+
+    if (config.deliverySchedulerConfig.localQueueOverflowPolicy !== undefined) {
+      const deliveryModeValidationResp = validateOverflowPolicy(
+        config.deliverySchedulerConfig.localQueueOverflowPolicy,
+      );
+      if (!deliveryModeValidationResp.isValid)
+        return deliveryModeValidationResp;
+    }
+  }
+  return { isValid: true };
+};
+
+const validatePeerRebroadcastPolicy = (
+  peerRebroadcastPolicy: unknown,
+): ValidationResponse => {
+  if (
+    peerRebroadcastPolicy !== "always" &&
+    peerRebroadcastPolicy !== "never" &&
+    peerRebroadcastPolicy !== "perMessage"
+  ) {
+    return { isValid: false, errorMessage: INVALID_PEER_REBROADCAST_POLICY };
+  }
+
+  return { isValid: true };
+};
+
+const validateEventGatewayConfigs = (config: unknown): ValidationResponse => {
+  if (config === undefined) return { isValid: true };
+
+  if (!isObject(config)) {
+    return { isValid: false, errorMessage: MESH_CONFIG_MUST_BE_AN_OBJECT };
+  }
+
+  if (config.peerRebroadcastPolicy !== undefined) {
+    const peerRebroadcastPolicyValidationResp = validatePeerRebroadcastPolicy(
+      config.peerRebroadcastPolicy,
+    );
+    if (!peerRebroadcastPolicyValidationResp.isValid)
+      return peerRebroadcastPolicyValidationResp;
+  }
+
+  return { isValid: true };
+};
+
 export {
   validateIncomingMessage,
   validateTopic,
@@ -296,4 +400,6 @@ export {
   validateMessageFormat,
   validateMessageMetadata,
   isValidString,
+  validateEventMeshConfigs,
+  validateEventGatewayConfigs,
 };

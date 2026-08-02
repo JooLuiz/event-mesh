@@ -1,7 +1,4 @@
-import type {
-  DeliveryScheduler,
-  EventMeshMessage,
-} from "../../typing/types.js";
+import type { EventMeshMessage } from "../../typing/types.js";
 import {
   DEFAULT_INVALID_MESSAGE_ERROR,
   INCOMING_MESSAGE_ERROR,
@@ -11,7 +8,10 @@ import {
   isValidString,
   validateIncomingMessage,
 } from "../../utils/validations.js";
-import type { EventMeshSubscribers } from "../typings/meshTypes.js";
+import type {
+  DeliveryScheduler,
+  EventMeshSubscribers,
+} from "../typings/meshTypes.js";
 
 const triggerMessageToSubscribers = (
   message: EventMeshMessage,

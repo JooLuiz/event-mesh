@@ -6,7 +6,7 @@ interface MeshWebSocketClientOptions {
   gatewayPort: number;
   reconnectInitialDelayMs: number;
   reconnectMaxDelayMs: number;
-  pendingMessages: PendingMessageQueue;
+  pendingMessages: PendingMessageQueue<EventMeshMessage>;
   onMessage: (rawData: string | ArrayBuffer | Blob) => void;
 }
 
@@ -15,7 +15,7 @@ class MeshWebSocketClient {
   private readonly gatewayPort: number;
   private readonly reconnectInitialDelayMs: number;
   private readonly reconnectMaxDelayMs: number;
-  private readonly pendingMessages: PendingMessageQueue;
+  private readonly pendingMessages: PendingMessageQueue<EventMeshMessage>;
   private readonly onMessage: (rawData: string | ArrayBuffer | Blob) => void;
 
   private websocket: WebSocket | null = null;

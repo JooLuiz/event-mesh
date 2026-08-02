@@ -1,8 +1,10 @@
 import type {
+  QueueOverflowPolicy,
   DeliveryMode,
-  MessageOrigin,
-  PeerRebroadcastPolicy,
-} from "../typing/types.js";
+} from "../mesh/typings/meshTypes.js";
+
+import type { PeerRebroadcastPolicy } from "../gateway/typings/gatewayTypes.js";
+import type { MessageOrigin } from "../typing/types.js";
 
 // Default Values
 export const DEFAULT_GATEWAY_URL = "ws://localhost";
@@ -11,15 +13,17 @@ export const DEFAULT_RECONNECT_INITIAL_DELAY_MS = 500;
 export const DEFAULT_RECONNECT_MAX_DELAY_MS = 5000;
 export const DEFAULT_ENABLE_WEBSOCKET = true;
 export const DEFAULT_PENDING_MESSAGES_MAX_SIZE = 2000;
-export const TOPIC_WORD_SEPARATOR = ".";
-export const SINGLE_WORD_WILDCARD = "*";
-export const MULTI_WORD_WILDCARD = "#";
-export const TOPIC_WILDCARD_REGEX = /[*#]/;
+export const DEFAULT_QUEUE_OVERFLOW_POLICY: QueueOverflowPolicy = "dropOldest";
+export const DEFAULT_LOCAL_QUEUE_MAX_SIZE = 2000;
 export const DEFAULT_DELIVERY_MODE: DeliveryMode = "synchronous";
 export const DEFAULT_MAX_ITERATIONS_PER_TICK = 500;
 export const DEFAULT_BROADCAST_TO_PEERS = false;
 export const DEFAULT_PEER_REBROADCAST_POLICY: PeerRebroadcastPolicy =
   "perMessage";
+export const TOPIC_WORD_SEPARATOR = ".";
+export const SINGLE_WORD_WILDCARD = "*";
+export const MULTI_WORD_WILDCARD = "#";
+export const TOPIC_WILDCARD_REGEX = /[*#]/;
 export const MESH_ORIGIN: MessageOrigin = "mesh";
 export const GATEWAY_ORIGIN: MessageOrigin = "gateway";
 
@@ -55,11 +59,19 @@ export const INVALID_ORIGIN =
   "Property 'origin' must be either 'mesh' or 'gateway'.";
 
 // EventMesh Specific Error Messages
+export const MESH_CONFIG_MUST_BE_AN_OBJECT =
+  "The Event Mesh configurations must be an Object.";
+export const MESH_DELIVERY_SCHEDULE_CONFIG_MUST_BE_AN_OBJECT =
+  "The Event Mesh Delivery Scheduler Configurations must be an Object.";
 export const INCOMING_MESSAGE_ERROR = "EventMesh - incoming message error";
 export const SUBSCRIBER_CALLBACK_ERROR =
   "EventMesh - subscriber callback error";
 export const MESH_CONFIGURE_AFTER_INITIALIZATION =
   "EventMesh already initialized. Call configureMesh() before the first use.";
+export const INVALID_OVERFLOW_POLICY =
+  "The Overflow Policy must be either 'dropOldest', 'dropNewest' or 'rejectIncoming'.";
+export const INVALID_DELIVERY_MODE =
+  "The Delivery Mode must be either 'synchronous', 'sequential' or 'perTopic'.";
 
 // EventGateway Specific Error Messages
 export const EVENT_GATEWAY_ALREADY_STARTED =
@@ -72,3 +84,5 @@ export const ERROR_IN_GATEWAY_MESSAGE = (clientId: string, error: unknown) =>
   `An error happened when processing a message in client ${clientId}. Error: ${error}`;
 export const GATEWAY_SUBSCRIBER_ERROR =
   "EventGateway - subscriber callback error";
+export const INVALID_PEER_REBROADCAST_POLICY =
+  "The Peer Rebroadcast Policy must be either 'always', 'never' or 'perMessage'.";

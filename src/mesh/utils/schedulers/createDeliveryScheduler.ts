@@ -1,7 +1,7 @@
 import type {
   DeliveryMode,
   DeliverySchedulerConfig,
-} from "../../../typing/types.js";
+} from "../../typings/meshTypes.js";
 import { PerTopicDeliveryScheduler } from "./perTopicDeliveryScheduler.js";
 import { SequentialDeliveryScheduler } from "./sequentialDeliveryScheduler.js";
 import { SynchronousDeliveryScheduler } from "./synchronousDeliveryScheduler.js";

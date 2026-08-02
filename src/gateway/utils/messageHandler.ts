@@ -2,13 +2,13 @@ import type { WebSocket } from "ws";
 import type {
   EventMeshMessage,
   GenericSubscribers,
-  PeerRebroadcastPolicy,
 } from "../../typing/types.js";
 import type {
   GatewayIncomingMessage,
   GatewaySubscriberCallback,
   GatewaySubscriberErrorContext,
   HandleIncomingMessageInput,
+  PeerRebroadcastPolicy,
 } from "../typings/gatewayTypes.js";
 import { validateIncomingMessage } from "../../utils/validations.js";
 import {

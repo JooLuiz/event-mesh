@@ -1,7 +1,9 @@
 import type {
+  DeliveryScheduler,
   EventMeshCallback,
   EventMeshConfig,
   EventMeshSubscribers,
+  PublishOptions,
 } from "./typings/meshTypes.js";
 import {
   DEFAULT_ENABLE_WEBSOCKET,
@@ -13,15 +15,17 @@ import {
   MESH_WEBSOCKET_CLIENT_NOT_INITIALIZED,
   DEFAULT_DELIVERY_MODE,
   MESH_ORIGIN,
+  DEFAULT_QUEUE_OVERFLOW_POLICY,
 } from "../utils/constants.js";
 import type {
-  DeliveryScheduler,
   EventMeshMessage,
   EventMeshPayload,
   EventMeshScope,
-  PublishOptions,
 } from "../typing/types.js";
-import { validateMessageFormat } from "../utils/validations.js";
+import {
+  validateEventMeshConfigs,
+  validateMessageFormat,
+} from "../utils/validations.js";
 import { validateSubscription } from "../utils/validateSubscription.js";
 import { registerSubscriber } from "../utils/registerSubscriber.js";
 import { PendingMessageQueue } from "./utils/pendingMessageQueue.js";
@@ -63,6 +67,8 @@ class EventMesh {
 
   //Constructor
   private constructor(options?: EventMeshConfig) {
+    const hasValidConfigs = validateEventMeshConfigs(options);
+    if (!hasValidConfigs.isValid) throw new Error(hasValidConfigs.errorMessage);
     this.deliveryScheduler = createDeliveryScheduler(
       options?.deliveryMode ?? DEFAULT_DELIVERY_MODE,
       options?.deliverySchedulerConfig,
@@ -80,6 +86,8 @@ class EventMesh {
     const pendingMessages = new PendingMessageQueue({
       maxSize:
         options?.pendingMessagesMaxSize ?? DEFAULT_PENDING_MESSAGES_MAX_SIZE,
+      overflowPolicy:
+        options?.pendingMessagesOverflowPolicy ?? DEFAULT_QUEUE_OVERFLOW_POLICY,
       onDropped: options?.onPendingMessageDropped,
     });
 
