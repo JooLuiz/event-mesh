@@ -7,12 +7,17 @@ import type {
   GatewaySubscriberErrorContext,
 } from "./typings/gatewayTypes.js";
 import { handleIncomingMessage } from "./utils/messageHandler.js";
-import type { GenericSubscribers } from "../typing/types.js";
+import type {
+  GenericSubscribers,
+  PeerRebroadcastPolicy,
+} from "../typing/types.js";
 import { validateSubscription } from "../utils/validateSubscription.js";
 import { registerSubscriber } from "../utils/registerSubscriber.js";
 import {
   DEFAULT_INVALID_SUBSCRIPTION_ERROR,
+  DEFAULT_PEER_REBROADCAST_POLICY,
   EVENT_GATEWAY_ALREADY_STARTED,
+  GATEWAY_ORIGIN,
   PORT_ALREADY_IN_USE,
 } from "../utils/constants.js";
 import { validateMessageFormat } from "../utils/validations.js";
@@ -37,6 +42,7 @@ class EventMeshGateway {
   private readonly onSubscriberError?: (
     context: GatewaySubscriberErrorContext,
   ) => void;
+  private readonly peerRebroadcastPolicy: PeerRebroadcastPolicy;
   private webSocketServer: WebSocketServer | null = null;
   private readonly connectedClients = new Map<string, WebSocket>();
   private readonly subscribers: GenericSubscribers<GatewaySubscriberCallback> =
@@ -49,6 +55,8 @@ class EventMeshGateway {
     this.onClientDisconnect = options?.onClientDisconnect;
     this.onMessageError = options?.onMessageError;
     this.onSubscriberError = options?.onSubscriberError;
+    this.peerRebroadcastPolicy =
+      options?.peerRebroadcastPolicy ?? DEFAULT_PEER_REBROADCAST_POLICY;
   }
 
   public start = (): Promise<void> => {
@@ -90,6 +98,7 @@ class EventMeshGateway {
               ) => {
                 this.onSubscriberError?.({ clientId, ...context });
               },
+              peerRebroadcastPolicy: this.peerRebroadcastPolicy,
             });
           });
 
@@ -130,6 +139,7 @@ class EventMeshGateway {
       input.topic,
       input.event,
       input.payload,
+      GATEWAY_ORIGIN,
     );
 
     if (!validationResp.isValid) {

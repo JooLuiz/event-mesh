@@ -2,6 +2,7 @@ import type { WebSocket } from "ws";
 import type {
   EventMeshMessage,
   GenericSubscribers,
+  PeerRebroadcastPolicy,
 } from "../../typing/types.js";
 import type {
   GatewayIncomingMessage,
@@ -44,6 +45,15 @@ const reportSubscriberError = (
     return;
   }
   console.error(GATEWAY_SUBSCRIBER_ERROR, subscriberError);
+};
+
+const shouldRebroadcastToOtherClients = (
+  peerRebroadcastPolicy: PeerRebroadcastPolicy,
+  incomingMessage: EventMeshMessage,
+): boolean => {
+  if (peerRebroadcastPolicy === "never") return false;
+  if (peerRebroadcastPolicy === "always") return true;
+  return incomingMessage.broadcastToPeers === true;
 };
 
 const rebroadcastToOtherClients = (
@@ -118,19 +128,32 @@ export const handleIncomingMessage = (
 
   const { typedMessage } = validationResp;
 
-  rebroadcastToOtherClients(
-    input.clientId,
-    input.connectedClients,
+  const shouldRebroadcast = shouldRebroadcastToOtherClients(
+    input.peerRebroadcastPolicy,
     typedMessage,
   );
+
+  if (shouldRebroadcast) {
+    rebroadcastToOtherClients(
+      input.clientId,
+      input.connectedClients,
+      typedMessage,
+    );
+  }
+
+  const { topic, event, payload, origin, broadcastToPeers, timestamp } =
+    typedMessage;
 
   notifyGatewaySubscribers(
     input.subscribers,
     {
       clientId: input.clientId,
-      topic: typedMessage.topic,
-      event: typedMessage.event,
-      payload: typedMessage.payload,
+      topic,
+      event,
+      payload,
+      origin,
+      broadcastToPeers,
+      timestamp,
     },
     input.handleSubscriberError,
   );

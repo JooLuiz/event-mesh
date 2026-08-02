@@ -4,6 +4,7 @@ import type {
   EventMeshMessage,
   EventMeshPayload,
   GenericSubscribers,
+  PeerRebroadcastPolicy,
 } from "../../typing/types.js";
 
 export interface EventMeshGatewayConfig extends EventMeshBaseConfig {
@@ -11,6 +12,7 @@ export interface EventMeshGatewayConfig extends EventMeshBaseConfig {
   onClientDisconnect?: (clientId: string) => void;
   onMessageError?: (clientId: string, error: unknown) => void;
   onSubscriberError?: (context: GatewaySubscriberErrorContext) => void;
+  peerRebroadcastPolicy?: PeerRebroadcastPolicy;
 }
 
 export interface GatewaySubscriberErrorContext {
@@ -42,4 +44,5 @@ export interface HandleIncomingMessageInput {
   handleSubscriberError: (
     context: Omit<GatewaySubscriberErrorContext, "clientId">,
   ) => void;
+  peerRebroadcastPolicy: PeerRebroadcastPolicy;
 }

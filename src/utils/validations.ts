@@ -5,13 +5,17 @@ import type {
   ValidationResponseWithTypedMessage,
 } from "../typing/types.js";
 import {
+  DEFAULT_BROADCAST_TO_PEERS,
   DEFAULT_INVALID_MESSAGE_ERROR,
+  INVALID_BROADCAST_TO_PEERS,
   INVALID_EVENT_ASTERISK_MESSAGE,
   INVALID_EVENT_MESSAGE,
   INVALID_EVENT_MISSUSED_ASTERISK_MESSAGE,
   INVALID_EVENT_MULTIPLE_ASTERISK_MESSAGE,
+  INVALID_ORIGIN,
   INVALID_PAYLOAD,
   INVALID_SCOPE_MESSAGE,
+  INVALID_TIMESTAMP,
   INVALID_TOPIC_EMPTY_WORD_MESSAGE,
   INVALID_TOPIC_MESSAGE,
   INVALID_TOPIC_MISUSED_WILDCARD_MESSAGE,
@@ -138,11 +142,66 @@ const validatePayload = (payload: unknown): ValidationResponse => {
   return { isValid: true };
 };
 
+const validateOrigin = (origin: unknown): ValidationResponse => {
+  if (origin !== "gateway" && origin !== "mesh") {
+    return { isValid: false, errorMessage: INVALID_ORIGIN };
+  }
+
+  return { isValid: true };
+};
+
+const validateBroadcastToPeers = (
+  broadcastToPeers: unknown,
+): ValidationResponse => {
+  if (typeof broadcastToPeers !== "boolean") {
+    return { isValid: false, errorMessage: INVALID_BROADCAST_TO_PEERS };
+  }
+
+  return { isValid: true };
+};
+
+const validateTimestamp = (timestamp: unknown): ValidationResponse => {
+  const isValidTimestamp =
+    typeof timestamp === "number" &&
+    Number.isFinite(timestamp) &&
+    timestamp > 0;
+
+  if (!isValidTimestamp) {
+    return { isValid: false, errorMessage: INVALID_TIMESTAMP };
+  }
+
+  return { isValid: true };
+};
+
+const validateMessageMetadata = (
+  origin: unknown,
+  broadcastToPeers?: unknown,
+  timestamp?: unknown,
+): ValidationResponse => {
+  const originResp = validateOrigin(origin);
+  if (!originResp.isValid) return originResp;
+
+  if (broadcastToPeers !== undefined) {
+    const broadcastToPeersResp = validateBroadcastToPeers(broadcastToPeers);
+    if (!broadcastToPeersResp.isValid) return broadcastToPeersResp;
+  }
+
+  if (timestamp !== undefined) {
+    const timestampResp = validateTimestamp(timestamp);
+    if (!timestampResp.isValid) return timestampResp;
+  }
+
+  return { isValid: true };
+};
+
 const validateMessageFormat = (
   scope: unknown,
   topic: unknown,
   event: unknown,
   payload: unknown,
+  origin: unknown,
+  broadcastToPeers?: unknown,
+  timestamp?: unknown,
 ): ValidationResponseWithTypedMessage => {
   const scopeValidationResp = validateScope(scope);
 
@@ -159,11 +218,28 @@ const validateMessageFormat = (
   const payloadValidationResp = validatePayload(payload);
   if (!payloadValidationResp.isValid) return payloadValidationResp;
 
+  const validateMetadataResp = validateMessageMetadata(
+    origin,
+    broadcastToPeers,
+    timestamp,
+  );
+  if (!validateMetadataResp.isValid) return validateMetadataResp;
+
+  const normalizedBroadcastToPeers =
+    broadcastToPeers === undefined
+      ? DEFAULT_BROADCAST_TO_PEERS
+      : (broadcastToPeers as boolean);
+  const normalizedTimestamp =
+    timestamp === undefined ? Date.now() : (timestamp as number);
+
   const typedMessage: EventMeshMessage = {
     scope,
     topic,
     event,
     payload,
+    broadcastToPeers: normalizedBroadcastToPeers,
+    timestamp: normalizedTimestamp,
+    origin,
   } as EventMeshMessage;
 
   return { isValid: true, typedMessage };
@@ -182,13 +258,24 @@ const validateIncomingMessage = (
       };
     }
 
-    const { scope, topic, event, payload } = parsedMessage;
+    const {
+      scope,
+      topic,
+      event,
+      payload,
+      origin,
+      broadcastToPeers,
+      timestamp,
+    } = parsedMessage;
 
     const messageValidationResp = validateMessageFormat(
       scope,
       topic,
       event,
       payload,
+      origin,
+      broadcastToPeers,
+      timestamp,
     );
 
     if (!messageValidationResp.isValid) {
@@ -207,5 +294,6 @@ export {
   validateScope,
   validateEvent,
   validateMessageFormat,
+  validateMessageMetadata,
   isValidString,
 };
