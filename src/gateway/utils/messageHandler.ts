@@ -4,7 +4,7 @@ import type {
   GenericSubscribers,
 } from "../../typing/types.js";
 import type {
-  GatewayIncomingMessage,
+  GatewayIncomingMessageWithClientId,
   GatewaySubscriberCallback,
   GatewaySubscriberErrorContext,
   HandleIncomingMessageInput,
@@ -33,7 +33,7 @@ const reportSubscriberError = (
   handleSubscriberError:
     | ((context: Omit<GatewaySubscriberErrorContext, "clientId">) => void)
     | undefined,
-  incomingMessage: GatewayIncomingMessage & { clientId: string },
+  incomingMessage: GatewayIncomingMessageWithClientId,
   subscriberError: unknown,
 ) => {
   if (handleSubscriberError) {
@@ -71,7 +71,7 @@ const rebroadcastToOtherClients = (
 
 const notifyGatewaySubscribers = (
   subscribers: GenericSubscribers<GatewaySubscriberCallback>,
-  incomingMessage: GatewayIncomingMessage & { clientId: string },
+  incomingMessage: GatewayIncomingMessageWithClientId,
   handleSubscriberError?: (
     context: Omit<GatewaySubscriberErrorContext, "clientId">,
   ) => void,

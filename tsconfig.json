@@ -2,6 +2,8 @@
   "files": [],
   "references": [
     { "path": "./tsconfig.mesh.json" },
-    { "path": "./tsconfig.gateway.json" }
+    { "path": "./tsconfig.gateway.core.json" },
+    { "path": "./tsconfig.gateway.kafka.json" },
+    { "path": "./tsconfig.gateway.rabbitmq.json" }
   ]
 }

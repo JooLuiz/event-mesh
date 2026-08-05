@@ -15,12 +15,22 @@
     "./gateway": {
       "types": "./dist/gateway/gateway.d.ts",
       "import": "./dist/gateway/gateway.js"
+    },
+    "./gateway/rabbitmq": {
+      "types": "./dist/gateway.adapters.rabbitmq/gateway.adapters.rabbitmq.d.ts",
+      "import": "./dist/gateway.adapters.rabbitmq/gateway.adapters.rabbitmq.js"
+    },
+    "./gateway/kafka": {
+      "types": "./dist/gateway.adapters.kafka/gateway.adapters.kafka.d.ts",
+      "import": "./dist/gateway.adapters.kafka/gateway.adapters.kafka.js"
     }
   },
   "scripts": {
-    "build": "tsc -b tsconfig.mesh.json tsconfig.gateway.json",
+    "build": "tsc -b",
     "build:mesh": "tsc -p tsconfig.mesh.json",
-    "build:gateway": "tsc -p tsconfig.gateway.json",
+    "build:gateway": "tsc -p tsconfig.gateway.core.json",
+    "build:gateway:kafka": "tsc -p tsconfig.gateway.kafka.json",
+    "build:gateway:rabbitmq": "tsc -p tsconfig.gateway.rabbitmq.json",
     "dev": "tsc -b tsconfig.mesh.json tsconfig.gateway.json --watch"
   },
   "repository": {
@@ -35,16 +45,24 @@
   ],
   "author": "João Luiz de Castro",
   "license": "MIT",
-  "dependencies": {},
   "peerDependencies": {
+    "amqplib": "^2.0.1",
+    "kafkajs": "^2.2.4",
     "ws": "^8.19.0"
   },
   "peerDependenciesMeta": {
     "ws": {
       "optional": true
+    },
+    "amqplib": {
+      "optional": true
+    },
+    "kafkajs": {
+      "optional": true
     }
   },
   "devDependencies": {
+    "@types/amqplib": "^0.10.8",
     "@types/node": "^25.5.0",
     "@types/ws": "^8.18.1",
     "typescript": "^5.9.3"
