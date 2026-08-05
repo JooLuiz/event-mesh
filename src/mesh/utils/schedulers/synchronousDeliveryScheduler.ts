@@ -1,8 +1,8 @@
-import type { EventMeshCallback } from "../../typings/meshTypes.js";
 import type {
   DeliveryScheduler,
-  EventMeshMessage,
-} from "../../../typing/types.js";
+  EventMeshCallback,
+} from "../../typings/meshTypes.js";
+import type { EventMeshMessage } from "../../../typing/types.js";
 import { SUBSCRIBER_CALLBACK_ERROR } from "../../../utils/constants.js";
 
 class SynchronousDeliveryScheduler implements DeliveryScheduler {

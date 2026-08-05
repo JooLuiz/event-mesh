@@ -1,22 +1,24 @@
-import type { EventMeshCallback } from "../../typings/meshTypes.js";
 import type {
   DeliveryScheduler,
   DeliverySchedulerConfig,
-  EventMeshMessage,
+  EventMeshCallback,
   PendingDeliveryMessage,
-  TopicQueueState,
-} from "../../../typing/types.js";
+} from "../../typings/meshTypes.js";
+import type { EventMeshMessage } from "../../../typing/types.js";
 import {
+  DEFAULT_LOCAL_QUEUE_MAX_SIZE,
   DEFAULT_MAX_ITERATIONS_PER_TICK,
+  DEFAULT_QUEUE_OVERFLOW_POLICY,
   SUBSCRIBER_CALLBACK_ERROR,
 } from "../../../utils/constants.js";
+import { PendingMessageQueue } from "../pendingMessageQueue.js";
 
 class PerTopicDeliveryScheduler implements DeliveryScheduler {
   private static readonly HEAD_COMPACTION_THRESHOLD = 1024;
-  private readonly queuesByTopic: Map<string, TopicQueueState> = new Map<
+  private readonly queuesByTopic: Map<
     string,
-    TopicQueueState
-  >();
+    PendingMessageQueue<PendingDeliveryMessage>
+  > = new Map<string, PendingMessageQueue<PendingDeliveryMessage>>();
   /**
    * Round-robin cursor over active topics.
    *
@@ -32,6 +34,7 @@ class PerTopicDeliveryScheduler implements DeliveryScheduler {
    */
   private readonly topicRotationOrder: string[] = [];
   private readonly maxIterationsPerTick: number;
+  private readonly schedulerDeliveryConfig: DeliverySchedulerConfig | undefined;
   private pendingYieldTimeout: ReturnType<typeof setTimeout> | null = null;
   private headIndexOfRotation = 0;
   private isDraining = false;
@@ -39,7 +42,21 @@ class PerTopicDeliveryScheduler implements DeliveryScheduler {
   constructor(schedulerConfig?: DeliverySchedulerConfig) {
     this.maxIterationsPerTick =
       schedulerConfig?.maxIterationsPerTick ?? DEFAULT_MAX_ITERATIONS_PER_TICK;
+    this.schedulerDeliveryConfig = schedulerConfig;
   }
+
+  private createTopicQueue = (schedulerConfig?: DeliverySchedulerConfig) => {
+    return new PendingMessageQueue<PendingDeliveryMessage>({
+      maxSize:
+        schedulerConfig?.localQueueMaxSize ?? DEFAULT_LOCAL_QUEUE_MAX_SIZE,
+      overflowPolicy:
+        schedulerConfig?.localQueueOverflowPolicy ??
+        DEFAULT_QUEUE_OVERFLOW_POLICY,
+      onDropped: (droppedDelivery) => {
+        schedulerConfig?.onLocalMessageDropped?.(droppedDelivery.message);
+      },
+    });
+  };
 
   private dequeueNextTopicInRotation = (): string | undefined => {
     if (this.headIndexOfRotation >= this.topicRotationOrder.length) {
@@ -51,20 +68,12 @@ class PerTopicDeliveryScheduler implements DeliveryScheduler {
   };
 
   private dequeueNextDeliveryOfTopic = (
-    topicQueueState: TopicQueueState,
-  ): PendingDeliveryMessage | undefined => {
-    if (topicQueueState.headIndex >= topicQueueState.deliveries.length) {
-      return undefined;
-    }
-
-    const nextDelivery = topicQueueState.deliveries[topicQueueState.headIndex];
-    topicQueueState.headIndex += 1;
-    return nextDelivery;
-  };
+    topicQueue: PendingMessageQueue<PendingDeliveryMessage>,
+  ): PendingDeliveryMessage | undefined => topicQueue.dequeue();
 
   private hasRemainingDeliveries = (
-    topicQueueState: TopicQueueState,
-  ): boolean => topicQueueState.headIndex < topicQueueState.deliveries.length;
+    topicQueue: PendingMessageQueue<PendingDeliveryMessage>,
+  ): boolean => topicQueue.size > 0;
 
   private compactRotationIfNeeded = (): void => {
     const consumedIsLargeEnough =
@@ -170,14 +179,30 @@ class PerTopicDeliveryScheduler implements DeliveryScheduler {
 
     const publishedTopic = message.topic;
 
-    let topicQueueState = this.queuesByTopic.get(publishedTopic);
-    if (!topicQueueState) {
-      topicQueueState = { deliveries: [], headIndex: 0 };
-      this.queuesByTopic.set(publishedTopic, topicQueueState);
+    const topicAlreadyKnown = this.queuesByTopic.has(publishedTopic);
+    const topicQueue =
+      this.queuesByTopic.get(publishedTopic) ??
+      this.createTopicQueue(this.schedulerDeliveryConfig);
+
+    if (!topicAlreadyKnown) {
+      this.queuesByTopic.set(publishedTopic, topicQueue);
+    }
+
+    const wasEnqueued = topicQueue.enqueue({
+      message,
+      callbacks: matchingCallbacks,
+    });
+
+    if (!wasEnqueued) {
+      if (!topicAlreadyKnown && topicQueue.size === 0) {
+        this.queuesByTopic.delete(publishedTopic);
+      }
+      return;
+    }
+    if (!topicAlreadyKnown) {
       this.topicRotationOrder.push(publishedTopic);
     }
 
-    topicQueueState.deliveries.push({ message, callbacks: matchingCallbacks });
     this.requestDrain();
   };
 

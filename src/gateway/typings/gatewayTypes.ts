@@ -4,8 +4,9 @@ import type {
   EventMeshMessage,
   EventMeshPayload,
   GenericSubscribers,
-  PeerRebroadcastPolicy,
 } from "../../typing/types.js";
+
+export type PeerRebroadcastPolicy = "never" | "always" | "perMessage";
 
 export interface EventMeshGatewayConfig extends EventMeshBaseConfig {
   onClientConnect?: (clientId: string) => void;

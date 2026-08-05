@@ -5,12 +5,10 @@ import type {
   GatewayPublishInput,
   GatewaySubscriberCallback,
   GatewaySubscriberErrorContext,
+  PeerRebroadcastPolicy,
 } from "./typings/gatewayTypes.js";
 import { handleIncomingMessage } from "./utils/messageHandler.js";
-import type {
-  GenericSubscribers,
-  PeerRebroadcastPolicy,
-} from "../typing/types.js";
+import type { GenericSubscribers } from "../typing/types.js";
 import { validateSubscription } from "../utils/validateSubscription.js";
 import { registerSubscriber } from "../utils/registerSubscriber.js";
 import {
@@ -20,7 +18,10 @@ import {
   GATEWAY_ORIGIN,
   PORT_ALREADY_IN_USE,
 } from "../utils/constants.js";
-import { validateMessageFormat } from "../utils/validations.js";
+import {
+  validateEventGatewayConfigs,
+  validateMessageFormat,
+} from "../utils/validations.js";
 
 class EventMeshGateway {
   //This guarantees that we don't duplicate the EventMeshGateway instance
@@ -50,6 +51,9 @@ class EventMeshGateway {
 
   //Constructor
   private constructor(options?: EventMeshGatewayConfig) {
+    const hasValidConfigs = validateEventGatewayConfigs(options);
+    if (!hasValidConfigs.isValid) throw new Error(hasValidConfigs.errorMessage);
+
     this.gatewayPort = options?.gatewayPort ?? 3002;
     this.onClientConnect = options?.onClientConnect;
     this.onClientDisconnect = options?.onClientDisconnect;

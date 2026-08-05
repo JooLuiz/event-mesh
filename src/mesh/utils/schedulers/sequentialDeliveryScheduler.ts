@@ -1,48 +1,44 @@
-import type { EventMeshCallback } from "../../typings/meshTypes.js";
 import type {
   DeliveryScheduler,
   DeliverySchedulerConfig,
-  EventMeshMessage,
+  EventMeshCallback,
   PendingDeliveryMessage,
-} from "../../../typing/types.js";
+} from "../../typings/meshTypes.js";
+import type { EventMeshMessage } from "../../../typing/types.js";
 import {
+  DEFAULT_LOCAL_QUEUE_MAX_SIZE,
   DEFAULT_MAX_ITERATIONS_PER_TICK,
+  DEFAULT_QUEUE_OVERFLOW_POLICY,
   SUBSCRIBER_CALLBACK_ERROR,
 } from "../../../utils/constants.js";
+import { PendingMessageQueue } from "../pendingMessageQueue.js";
 
 class SequentialDeliveryScheduler implements DeliveryScheduler {
-  private static readonly HEAD_COMPACTION_THRESHOLD = 1024;
-  private readonly deliveryQueue: PendingDeliveryMessage[] = [];
+  private readonly deliveryQueue: PendingMessageQueue<PendingDeliveryMessage>;
   private readonly maxIterationsPerTick: number;
   private pendingYieldTimeout: ReturnType<typeof setTimeout> | null = null;
-  private headIndex = 0;
   private isDraining = false;
 
   constructor(schedulerConfig?: DeliverySchedulerConfig) {
     this.maxIterationsPerTick =
       schedulerConfig?.maxIterationsPerTick ?? DEFAULT_MAX_ITERATIONS_PER_TICK;
+
+    this.deliveryQueue = new PendingMessageQueue<PendingDeliveryMessage>({
+      maxSize:
+        schedulerConfig?.localQueueMaxSize ?? DEFAULT_LOCAL_QUEUE_MAX_SIZE,
+      overflowPolicy:
+        schedulerConfig?.localQueueOverflowPolicy ??
+        DEFAULT_QUEUE_OVERFLOW_POLICY,
+      onDropped: (droppedDelivery) => {
+        schedulerConfig?.onLocalMessageDropped?.(droppedDelivery.message);
+      },
+    });
   }
 
-  private hasPendingDeliveries = (): boolean =>
-    this.headIndex < this.deliveryQueue.length;
+  private hasPendingDeliveries = (): boolean => this.deliveryQueue.size > 0;
 
-  private dequeueNextDelivery = (): PendingDeliveryMessage | undefined => {
-    if (!this.hasPendingDeliveries()) return undefined;
-    const nextDelivery = this.deliveryQueue[this.headIndex];
-    this.headIndex += 1;
-    return nextDelivery;
-  };
-
-  private compactConsumedPrefixIfNeeded = (): void => {
-    const consumedIsLargeEnough =
-      this.headIndex >= SequentialDeliveryScheduler.HEAD_COMPACTION_THRESHOLD;
-    const consumedIsAtLeastHalfOfArray =
-      this.headIndex * 2 >= this.deliveryQueue.length;
-    if (consumedIsLargeEnough && consumedIsAtLeastHalfOfArray) {
-      this.deliveryQueue.splice(0, this.headIndex);
-      this.headIndex = 0;
-    }
-  };
+  private dequeueNextDelivery = (): PendingDeliveryMessage | undefined =>
+    this.deliveryQueue.dequeue();
 
   private yieldToEventLoop = (): void => {
     this.isDraining = false;
@@ -74,12 +70,9 @@ class SequentialDeliveryScheduler implements DeliveryScheduler {
       if (!nextDelivery) continue;
 
       this.invokeCallbacks(nextDelivery);
-      this.compactConsumedPrefixIfNeeded();
       deliveriesProcessedInThisTick += 1;
     }
 
-    this.deliveryQueue.length = 0;
-    this.headIndex = 0;
     this.isDraining = false;
   };
 
@@ -94,8 +87,11 @@ class SequentialDeliveryScheduler implements DeliveryScheduler {
     matchingCallbacks: Set<EventMeshCallback>,
   ): void => {
     if (matchingCallbacks.size === 0) return;
-    this.deliveryQueue.push({ message, callbacks: matchingCallbacks });
-    this.requestDrain();
+    const wasEnqueued = this.deliveryQueue.enqueue({
+      message,
+      callbacks: matchingCallbacks,
+    });
+    if (wasEnqueued) this.requestDrain();
   };
 
   public clear = () => {
@@ -104,8 +100,7 @@ class SequentialDeliveryScheduler implements DeliveryScheduler {
       this.pendingYieldTimeout = null;
     }
 
-    this.deliveryQueue.length = 0;
-    this.headIndex = 0;
+    this.deliveryQueue.clear();
   };
 }
 

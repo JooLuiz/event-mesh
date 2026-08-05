@@ -2,15 +2,16 @@ import { EventMesh } from "./mesh/EventMesh.js";
 import type {
   EventMeshCallback,
   EventMeshConfig,
+  PublishOptions,
 } from "./mesh/typings/meshTypes.js";
 import type {
   EventMeshMessage,
   EventMeshPayload,
   EventMeshScope,
   MessageOrigin,
-  PublishOptions,
 } from "./typing/types.js";
 import { MESH_CONFIGURE_AFTER_INITIALIZATION } from "./utils/constants.js";
+import { validateEventMeshConfigs } from "./utils/validations.js";
 
 let meshOptions: EventMeshConfig | undefined;
 let initialized = false;
@@ -19,6 +20,8 @@ function configureMesh(options: EventMeshConfig): void {
   if (initialized) {
     throw new Error(MESH_CONFIGURE_AFTER_INITIALIZATION);
   }
+  const hasValidConfigs = validateEventMeshConfigs(options);
+  if (!hasValidConfigs.isValid) throw new Error(hasValidConfigs.errorMessage);
   meshOptions = options;
 }
 
