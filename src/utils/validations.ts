@@ -37,6 +37,14 @@ const isValidString = (str: unknown): str is string => {
   return typeof str === "string" && str.trim().length > 0;
 };
 
+const isPositiveNumber = (value: unknown): value is number => {
+  return typeof value === "number" && Number.isFinite(value) && value > 0;
+};
+
+const isBoolean = (value: unknown): value is boolean => {
+  return typeof value === "boolean";
+};
+
 //Message Validations
 
 const validateScope = (scope: unknown): ValidationResponse => {
@@ -158,7 +166,7 @@ const validateOrigin = (origin: unknown): ValidationResponse => {
 const validateBroadcastToPeers = (
   broadcastToPeers: unknown,
 ): ValidationResponse => {
-  if (typeof broadcastToPeers !== "boolean") {
+  if (!isBoolean(broadcastToPeers)) {
     return { isValid: false, errorMessage: INVALID_BROADCAST_TO_PEERS };
   }
 
@@ -166,10 +174,7 @@ const validateBroadcastToPeers = (
 };
 
 const validateTimestamp = (timestamp: unknown): ValidationResponse => {
-  const isValidTimestamp =
-    typeof timestamp === "number" &&
-    Number.isFinite(timestamp) &&
-    timestamp > 0;
+  const isValidTimestamp = isPositiveNumber(timestamp);
 
   if (!isValidTimestamp) {
     return { isValid: false, errorMessage: INVALID_TIMESTAMP };
@@ -399,7 +404,10 @@ export {
   validateEvent,
   validateMessageFormat,
   validateMessageMetadata,
+  isObject,
   isValidString,
+  isPositiveNumber,
+  isBoolean,
   validateEventMeshConfigs,
   validateEventGatewayConfigs,
 };

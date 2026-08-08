@@ -10,5 +10,10 @@
     "src/typing/**/*",
     "src/utils/**/*",
     "src/gateway.ts"
+  ],
+  "exclude": [
+    "src/gateway/adapters/**/*",
+    "src/gateway.adapters.rabbitmq.ts",
+    "src/gateway.adapters.kafka.ts"
   ]
 }

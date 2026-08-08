@@ -86,3 +86,15 @@ export const GATEWAY_SUBSCRIBER_ERROR =
   "EventGateway - subscriber callback error";
 export const INVALID_PEER_REBROADCAST_POLICY =
   "The Peer Rebroadcast Policy must be either 'always', 'never' or 'perMessage'.";
+export const BRIDGED_SOURCE_MUST_NOT_BE_EMPTY =
+  "bridgeSource must be a non-empty string.";
+export const RABBITMQ_CONNECTION_CLOSED_UNEXPECTLY =
+  "RabbitMQ connection closed unexpectedly.";
+export const RABBITMQ_CHANNEL_CLOSED_UNEXPECTLY =
+  "RabbitMQ channel closed unexpectedly.";
+export const RABBITMQ_CONNECTION_LOST = (retryTime: number) =>
+  `RabbitMQ connection lost. Retrying in ${retryTime / 1000}s.`;
+export const RABBITMQ_CONNECTION_RECOVERED =
+  "RabbitMQ connection successfully recovered!";
+export const DEFAULT_DLX_NAME = "eventgateway-dlx";
+export const DEFAULT_DLQ_NAME = "eventgateway-dlq";
