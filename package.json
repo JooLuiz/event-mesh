@@ -31,7 +31,10 @@
     "build:gateway": "tsc -p tsconfig.gateway.core.json",
     "build:gateway:kafka": "tsc -p tsconfig.gateway.kafka.json",
     "build:gateway:rabbitmq": "tsc -p tsconfig.gateway.rabbitmq.json",
-    "dev": "tsc -b tsconfig.mesh.json tsconfig.gateway.json --watch"
+    "dev": "tsc -b tsconfig.mesh.json tsconfig.gateway.json --watch",
+    "test": "node --experimental-vm-modules node_modules/jest/bin/jest.js",
+    "test:watch": "node --experimental-vm-modules node_modules/jest/bin/jest.js --watch",
+    "test:coverage": "node --experimental-vm-modules node_modules/jest/bin/jest.js --coverage"
   },
   "repository": {
     "type": "git",
@@ -62,10 +65,16 @@
     }
   },
   "devDependencies": {
+    "@jest/globals": "^30.4.1",
     "@types/amqplib": "^0.10.8",
+    "@types/jest": "^30.0.0",
     "@types/node": "^25.5.0",
     "@types/ws": "^8.18.1",
-    "typescript": "^5.9.3"
+    "jest": "^30.4.2",
+    "ts-jest": "^29.4.12",
+    "ts-node": "^10.9.2",
+    "typescript": "^5.9.3",
+    "ws": "^8.21.3"
   },
   "bugs": {
     "url": "https://github.com/JooLuiz/event-mesh/issues"
