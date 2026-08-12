@@ -21,7 +21,12 @@ describe("EventMesh delivery modes", () => {
     const callback = jest.fn();
     mesh.subscribe("topic", "event", callback);
 
-    mesh.publish("topic", "event", { id: 1 }, "local");
+    mesh.publish({
+      topic: "topic",
+      event: "event",
+      payload: { id: 1 },
+      scope: "local",
+    });
 
     expect(callback).toHaveBeenCalledTimes(1);
   });
@@ -37,9 +42,24 @@ describe("EventMesh delivery modes", () => {
     });
 
     mesh.subscribe("topic", "event", callback);
-    mesh.publish("topic", "event", { id: 1 }, "local");
-    mesh.publish("topic", "event", { id: 2 }, "local");
-    mesh.publish("topic", "event", { id: 3 }, "local");
+    mesh.publish({
+      topic: "topic",
+      event: "event",
+      payload: { id: 1 },
+      scope: "local",
+    });
+    mesh.publish({
+      topic: "topic",
+      event: "event",
+      payload: { id: 2 },
+      scope: "local",
+    });
+    mesh.publish({
+      topic: "topic",
+      event: "event",
+      payload: { id: 3 },
+      scope: "local",
+    });
 
     await flushDelivery();
 
@@ -60,10 +80,33 @@ describe("EventMesh delivery modes", () => {
     mesh.subscribe("topic-a", "event", callback);
     mesh.subscribe("topic-b", "event", callback);
 
-    mesh.publish("topic-a", "event", { id: 1 }, "local");
-    mesh.publish("topic-b", "event", { id: 1 }, "local");
-    mesh.publish("topic-a", "event", { id: 2 }, "local");
-    mesh.publish("topic-b", "event", { id: 2 }, "local");
+    mesh.publish({
+      topic: "topic-a",
+      event: "event",
+      payload: { id: 1 },
+      scope: "local",
+    });
+
+    mesh.publish({
+      topic: "topic-b",
+      event: "event",
+      payload: { id: 1 },
+      scope: "local",
+    });
+
+    mesh.publish({
+      topic: "topic-a",
+      event: "event",
+      payload: { id: 2 },
+      scope: "local",
+    });
+
+    mesh.publish({
+      topic: "topic-b",
+      event: "event",
+      payload: { id: 2 },
+      scope: "local",
+    });
 
     await flushDelivery();
     await waitForDeliveryDelay();

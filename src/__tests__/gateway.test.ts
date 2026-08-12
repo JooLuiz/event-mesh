@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, jest } from "@jest/globals";
 import {
   GATEWAY_CONFIGURE_AFTER_INITIALIZATION,
   INVALID_PEER_REBROADCAST_POLICY,
-} from "../utils/constants.js";
+} from "../gateway/constants/gateway.constants.js";
 import { resetGatewaySingleton } from "../gateway/__tests__/EventMeshGateway.test.helpers.js";
 
 describe("gateway entry module", () => {

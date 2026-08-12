@@ -7,7 +7,7 @@ import {
   jest,
 } from "@jest/globals";
 import { SequentialDeliveryScheduler } from "../sequentialDeliveryScheduler.js";
-import { SUBSCRIBER_CALLBACK_ERROR } from "../../../../utils/constants.js";
+import { SUBSCRIBER_CALLBACK_ERROR } from "../../../constants/mesh.constants.js";
 import type { EventMeshMessage } from "../../../../typing/types.js";
 
 function createTestMessage(

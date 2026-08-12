@@ -8,7 +8,7 @@ import {
 } from "@jest/globals";
 import { WebSocketServer } from "ws";
 import { EventMeshGateway } from "../EventMeshGateway.js";
-import { PORT_ALREADY_IN_USE } from "../../utils/constants.js";
+import { PORT_ALREADY_IN_USE } from "../constants/gateway.constants.js";
 import {
   allocateGatewayPort,
   connectWebSocketClient,

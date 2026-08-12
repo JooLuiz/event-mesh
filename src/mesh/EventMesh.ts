@@ -3,29 +3,11 @@ import type {
   EventMeshCallback,
   EventMeshConfig,
   EventMeshSubscribers,
-  PublishOptions,
+  MeshPublishInput,
 } from "./typings/meshTypes.js";
-import {
-  DEFAULT_ENABLE_WEBSOCKET,
-  DEFAULT_GATEWAY_PORT,
-  DEFAULT_GATEWAY_URL,
-  DEFAULT_RECONNECT_INITIAL_DELAY_MS,
-  DEFAULT_RECONNECT_MAX_DELAY_MS,
-  DEFAULT_PENDING_MESSAGES_MAX_SIZE,
-  MESH_WEBSOCKET_CLIENT_NOT_INITIALIZED,
-  DEFAULT_DELIVERY_MODE,
-  MESH_ORIGIN,
-  DEFAULT_QUEUE_OVERFLOW_POLICY,
-} from "../utils/constants.js";
-import type {
-  EventMeshMessage,
-  EventMeshPayload,
-  EventMeshScope,
-} from "../typing/types.js";
-import {
-  validateEventMeshConfigs,
-  validateMessageFormat,
-} from "../utils/validations.js";
+import { MESH_ORIGIN } from "../constants/shared.constants.js";
+import type { EventMeshMessage } from "../typing/types.js";
+import { validateMessageFormat } from "../utils/shared.validations.js";
 import { validateSubscription } from "../utils/validateSubscription.js";
 import { registerSubscriber } from "../utils/registerSubscriber.js";
 import { PendingMessageQueue } from "./utils/pendingMessageQueue.js";
@@ -35,6 +17,18 @@ import {
   triggerMessageToSubscribers,
 } from "./utils/messageHandler.js";
 import { createDeliveryScheduler } from "./utils/schedulers/createDeliveryScheduler.js";
+import {
+  MESH_WEBSOCKET_CLIENT_NOT_INITIALIZED,
+  DEFAULT_DELIVERY_MODE,
+  DEFAULT_GATEWAY_URL,
+  DEFAULT_GATEWAY_PORT,
+  DEFAULT_ENABLE_WEBSOCKET,
+  DEFAULT_PENDING_MESSAGES_MAX_SIZE,
+  DEFAULT_QUEUE_OVERFLOW_POLICY,
+  DEFAULT_RECONNECT_INITIAL_DELAY_MS,
+  DEFAULT_RECONNECT_MAX_DELAY_MS,
+} from "./constants/mesh.constants.js";
+import { validateEventMeshConfigs } from "./utils/mesh.validations.js";
 
 class EventMesh {
   //This guarantees that we don't duplicate the EventMesh instance
@@ -124,20 +118,16 @@ class EventMesh {
     this.subscribers.clear();
   };
 
-  public publish = (
-    topic: string,
-    event: string,
-    payload: EventMeshPayload,
-    scope: EventMeshScope = "local",
-    options?: PublishOptions,
-  ): void => {
+  public publish = (input: MeshPublishInput): void => {
+    const { scope, topic, event, payload, broadcastToPeers } = input;
+
     const validationResp = validateMessageFormat(
-      scope,
+      scope ?? "local",
       topic,
       event,
       payload,
       MESH_ORIGIN,
-      options?.broadcastToPeers,
+      broadcastToPeers,
     );
 
     if (!validationResp.isValid) {

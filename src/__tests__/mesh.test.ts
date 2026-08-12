@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, jest } from "@jest/globals";
 import {
   INVALID_DELIVERY_MODE,
   MESH_CONFIGURE_AFTER_INITIALIZATION,
-} from "../utils/constants.js";
+} from "../mesh/constants/mesh.constants.js";
 
 describe("mesh entry module", () => {
   afterEach(async () => {
@@ -31,7 +31,12 @@ describe("mesh entry module", () => {
 
     const callback = jest.fn();
     mesh.subscribe("orders.created", "orderCreated", callback);
-    mesh.publish("orders.created", "orderCreated", { id: 1 }, "local");
+    mesh.publish({
+      topic: "orders.created",
+      event: "orderCreated",
+      payload: { id: 1 },
+      scope: "local",
+    });
 
     expect(callback).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -74,7 +79,12 @@ describe("mesh entry module", () => {
     const callback = jest.fn();
 
     boundSubscribe("inventory.updated", "stockChanged", callback);
-    boundPublish("inventory.updated", "stockChanged", { qty: 3 }, "local");
+    boundPublish({
+      topic: "inventory.updated",
+      event: "stockChanged",
+      payload: { qty: 3 },
+      scope: "local",
+    });
 
     expect(callback).toHaveBeenCalledTimes(1);
   });

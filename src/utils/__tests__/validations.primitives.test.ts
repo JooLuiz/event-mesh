@@ -3,7 +3,7 @@ import {
   validateEvent,
   validateScope,
   validateTopic,
-} from "../validations.js";
+} from "../shared.validations.js";
 import {
   INVALID_EVENT_ASTERISK_MESSAGE,
   INVALID_EVENT_MESSAGE,
@@ -14,7 +14,7 @@ import {
   INVALID_TOPIC_MESSAGE,
   INVALID_TOPIC_MISUSED_WILDCARD_MESSAGE,
   INVALID_TOPIC_WILDCARD_ON_PUBLISH_MESSAGE,
-} from "../constants.js";
+} from "../../constants/shared.constants.js";
 
 describe("validateTopic", () => {
   it("accepts a valid topic", () => {

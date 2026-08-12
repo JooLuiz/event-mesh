@@ -13,15 +13,15 @@ import type {
   BaseGatewayBrokerAdapterOptions,
   BrokerMessageEnvelope,
 } from "../typings/gatewayTypes.js";
+import { MULTI_WORD_WILDCARD } from "../../constants/shared.constants.js";
 import {
-  DEFAULT_DLQ_NAME,
-  DEFAULT_DLX_NAME,
-  MULTI_WORD_WILDCARD,
-  RABBITMQ_CHANNEL_CLOSED_UNEXPECTLY,
-  RABBITMQ_CONNECTION_CLOSED_UNEXPECTLY,
   RABBITMQ_CONNECTION_LOST,
   RABBITMQ_CONNECTION_RECOVERED,
-} from "../../utils/constants.js";
+  RABBITMQ_CONNECTION_CLOSED_UNEXPECTLY,
+  RABBITMQ_CHANNEL_CLOSED_UNEXPECTLY,
+  DEFAULT_DLX_NAME,
+  DEFAULT_DLQ_NAME,
+} from "../constants/gateway.constants.js";
 
 type ExchangeType = "topic" | "direct" | "fanout" | "headers";
 

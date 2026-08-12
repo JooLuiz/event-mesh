@@ -6,10 +6,8 @@ import {
   it,
   jest,
 } from "@jest/globals";
-import {
-  DEFAULT_INVALID_MESSAGE_ERROR,
-  INCOMING_MESSAGE_ERROR,
-} from "../../../utils/constants.js";
+import { DEFAULT_INVALID_MESSAGE_ERROR } from "../../../constants/shared.constants.js";
+import { INCOMING_MESSAGE_ERROR } from "../../constants/mesh.constants.js";
 import { registerSubscriber } from "../../../utils/registerSubscriber.js";
 import type { EventMeshMessage } from "../../../typing/types.js";
 import type {
@@ -158,7 +156,7 @@ describe("mesh messageHandler", () => {
 
     it("returns silently when validation succeeds without a typed message", async () => {
       jest.resetModules();
-      jest.unstable_mockModule("../../../utils/validations.js", () => ({
+      jest.unstable_mockModule("../../../utils/shared.validations.js", () => ({
         isValidString: (value: unknown): value is string =>
           typeof value === "string" && value.trim().length > 0,
         validateIncomingMessage: jest.fn(() => ({ isValid: true })),
@@ -176,7 +174,7 @@ describe("mesh messageHandler", () => {
       );
 
       expect(deliveryScheduler.scheduleDelivery).not.toHaveBeenCalled();
-      jest.unstable_unmockModule("../../../utils/validations.js");
+      jest.unstable_unmockModule("../../../utils/shared.validations.js");
     });
 
     it("schedules delivery for a valid incoming message with matching subscribers", () => {
@@ -199,7 +197,7 @@ describe("mesh messageHandler", () => {
     it("logs an error when validateIncomingMessage throws", async () => {
       jest.resetModules();
       const validationError = new Error("validation exploded");
-      jest.unstable_mockModule("../../../utils/validations.js", () => ({
+      jest.unstable_mockModule("../../../utils/shared.validations.js", () => ({
         isValidString: (value: unknown): value is string =>
           typeof value === "string" && value.trim().length > 0,
         validateIncomingMessage: jest.fn(() => {
@@ -223,7 +221,7 @@ describe("mesh messageHandler", () => {
         validationError,
       );
       expect(deliveryScheduler.scheduleDelivery).not.toHaveBeenCalled();
-      jest.unstable_unmockModule("../../../utils/validations.js");
+      jest.unstable_unmockModule("../../../utils/shared.validations.js");
     });
   });
 });

@@ -1,5 +1,5 @@
 import type { ValidationResponse } from "../typing/types.js";
-import { validateEvent, validateTopic } from "./validations.js";
+import { validateEvent, validateTopic } from "./shared.validations.js";
 
 const validateSubscription = (
   topic: string,

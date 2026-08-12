@@ -92,17 +92,19 @@ describe("EventMesh gateway integration", () => {
       previousOnMessage?.(messageEvent);
     };
 
-    mesh.publish(
-      "orders.created",
-      "orderCreated",
-      { id: 7 },
-      "distributed",
-      { broadcastToPeers: true },
-    );
+    mesh.publish({
+      topic: "orders.created",
+      event: "orderCreated",
+      payload: { id: 7 },
+      scope: "distributed",
+      broadcastToPeers: true,
+    });
     await waitForMicrotask();
 
     expect(peerMessages).toHaveBeenCalledTimes(1);
-    expect(JSON.parse(peerMessages.mock.calls[0]?.[0]?.toString() ?? "")).toEqual(
+    expect(
+      JSON.parse(peerMessages.mock.calls[0]?.[0]?.toString() ?? ""),
+    ).toEqual(
       expect.objectContaining({
         topic: "orders.created",
         event: "orderCreated",
@@ -130,7 +132,12 @@ describe("EventMesh gateway integration", () => {
     });
     await waitForMeshWebSocketOpen(mesh);
 
-    mesh.publish("orders.created", "orderCreated", { id: 9 }, "distributed");
+    mesh.publish({
+      topic: "orders.created",
+      event: "orderCreated",
+      payload: { id: 9 },
+      scope: "distributed",
+    });
     await waitForMicrotask();
 
     expect(gatewaySubscriber).toHaveBeenCalledTimes(1);

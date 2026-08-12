@@ -4,7 +4,7 @@ import {
   isObject,
   isPositiveNumber,
   isValidString,
-} from "../validations.js";
+} from "../shared.validations.js";
 
 describe("isObject", () => {
   it.each([

@@ -3,7 +3,7 @@ import { validateSubscription } from "../validateSubscription.js";
 import {
   INVALID_EVENT_MISSUSED_ASTERISK_MESSAGE,
   INVALID_TOPIC_MESSAGE,
-} from "../constants.js";
+} from "../../constants/shared.constants.js";
 
 describe("validateSubscription", () => {
   it("accepts valid topic and event", () => {

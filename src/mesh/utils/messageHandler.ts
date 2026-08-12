@@ -1,17 +1,15 @@
 import type { EventMeshMessage } from "../../typing/types.js";
-import {
-  DEFAULT_INVALID_MESSAGE_ERROR,
-  INCOMING_MESSAGE_ERROR,
-} from "../../utils/constants.js";
+import { DEFAULT_INVALID_MESSAGE_ERROR } from "../../constants/shared.constants.js";
 import { getSubscribersToBeTriggered } from "../../utils/getSubscribers.js";
 import {
   isValidString,
   validateIncomingMessage,
-} from "../../utils/validations.js";
+} from "../../utils/shared.validations.js";
 import type {
   DeliveryScheduler,
   EventMeshSubscribers,
 } from "../typings/meshTypes.js";
+import { INCOMING_MESSAGE_ERROR } from "../constants/mesh.constants.js";
 
 const triggerMessageToSubscribers = (
   message: EventMeshMessage,

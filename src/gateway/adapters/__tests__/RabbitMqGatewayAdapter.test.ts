@@ -7,15 +7,15 @@ import {
   jest,
 } from "@jest/globals";
 import type { ConsumeMessage } from "amqplib";
+import { MULTI_WORD_WILDCARD } from "../../../constants/shared.constants.js";
 import {
   DEFAULT_DLQ_NAME,
   DEFAULT_DLX_NAME,
-  MULTI_WORD_WILDCARD,
   RABBITMQ_CHANNEL_CLOSED_UNEXPECTLY,
   RABBITMQ_CONNECTION_CLOSED_UNEXPECTLY,
   RABBITMQ_CONNECTION_LOST,
   RABBITMQ_CONNECTION_RECOVERED,
-} from "../../../utils/constants.js";
+} from "../../constants/gateway.constants.js";
 import type { BrokerMessageEnvelope } from "../../typings/gatewayTypes.js";
 import {
   createGatewayIncomingMessage,

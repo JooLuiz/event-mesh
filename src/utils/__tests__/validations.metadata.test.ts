@@ -2,7 +2,7 @@ import { describe, expect, it } from "@jest/globals";
 import {
   validateMessageFormat,
   validateMessageMetadata,
-} from "../validations.js";
+} from "../shared.validations.js";
 import {
   DEFAULT_BROADCAST_TO_PEERS,
   GATEWAY_ORIGIN,
@@ -14,7 +14,7 @@ import {
   INVALID_TIMESTAMP,
   INVALID_TOPIC_WILDCARD_ON_PUBLISH_MESSAGE,
   MESH_ORIGIN,
-} from "../constants.js";
+} from "../../constants/shared.constants.js";
 
 describe("validateMessageMetadata", () => {
   it("accepts valid origin only", () => {

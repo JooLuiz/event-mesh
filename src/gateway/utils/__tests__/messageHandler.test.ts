@@ -7,9 +7,7 @@ import {
   jest,
 } from "@jest/globals";
 import WebSocket from "ws";
-import {
-  GATEWAY_SUBSCRIBER_ERROR,
-} from "../../../utils/constants.js";
+import { GATEWAY_SUBSCRIBER_ERROR } from "../../constants/gateway.constants.js";
 import { registerSubscriber } from "../../../utils/registerSubscriber.js";
 import type {
   GatewaySubscriberCallback,

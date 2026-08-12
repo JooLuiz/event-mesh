@@ -1,15 +1,11 @@
 import { describe, expect, it } from "@jest/globals";
-import {
-  validateEventGatewayConfigs,
-  validateEventMeshConfigs,
-} from "../validations.js";
+import { validateEventMeshConfigs } from "../mesh.validations.js";
 import {
   INVALID_DELIVERY_MODE,
   INVALID_OVERFLOW_POLICY,
-  INVALID_PEER_REBROADCAST_POLICY,
   MESH_CONFIG_MUST_BE_AN_OBJECT,
   MESH_DELIVERY_SCHEDULE_CONFIG_MUST_BE_AN_OBJECT,
-} from "../constants.js";
+} from "../../constants/mesh.constants.js";
 
 describe("validateEventMeshConfigs", () => {
   it("accepts undefined config", () => {
@@ -95,43 +91,6 @@ describe("validateEventMeshConfigs", () => {
     expect(result.isValid).toBe(false);
     if (!result.isValid) {
       expect(result.errorMessage).toBe(INVALID_OVERFLOW_POLICY);
-    }
-  });
-});
-
-describe("validateEventGatewayConfigs", () => {
-  it("accepts undefined config", () => {
-    expect(validateEventGatewayConfigs(undefined).isValid).toBe(true);
-  });
-
-  it("accepts empty object config", () => {
-    expect(validateEventGatewayConfigs({}).isValid).toBe(true);
-  });
-
-  it.each(["always", "never", "perMessage"] as const)(
-    "accepts valid peerRebroadcastPolicy %s",
-    (peerRebroadcastPolicy) => {
-      expect(
-        validateEventGatewayConfigs({ peerRebroadcastPolicy }).isValid,
-      ).toBe(true);
-    },
-  );
-
-  it("rejects non-object config", () => {
-    const result = validateEventGatewayConfigs(123);
-    expect(result.isValid).toBe(false);
-    if (!result.isValid) {
-      expect(result.errorMessage).toBe(MESH_CONFIG_MUST_BE_AN_OBJECT);
-    }
-  });
-
-  it("rejects invalid peerRebroadcastPolicy", () => {
-    const result = validateEventGatewayConfigs({
-      peerRebroadcastPolicy: "invalid",
-    });
-    expect(result.isValid).toBe(false);
-    if (!result.isValid) {
-      expect(result.errorMessage).toBe(INVALID_PEER_REBROADCAST_POLICY);
     }
   });
 });

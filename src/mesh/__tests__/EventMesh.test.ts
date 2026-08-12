@@ -1,10 +1,10 @@
 import { afterEach, describe, expect, it, jest } from "@jest/globals";
 import { EventMesh } from "../EventMesh.js";
 import {
-  INVALID_DELIVERY_MODE,
   INVALID_EVENT_MISSUSED_ASTERISK_MESSAGE,
   INVALID_TOPIC_MESSAGE,
-} from "../../utils/constants.js";
+} from "../../constants/shared.constants.js";
+import { INVALID_DELIVERY_MODE } from "../../mesh/constants/mesh.constants.js";
 
 describe("EventMesh", () => {
   afterEach(() => {
@@ -15,7 +15,12 @@ describe("EventMesh", () => {
     const mesh = EventMesh.getInstance({ enableWebSocket: false });
     const callback = jest.fn();
     mesh.subscribe("inventory.updated", "stockChanged", callback);
-    mesh.publish("inventory.updated", "stockChanged", { qty: 10 }, "local");
+    mesh.publish({
+      topic: "inventory.updated",
+      event: "stockChanged",
+      payload: { qty: 10 },
+      scope: "local",
+    });
 
     expect(callback).toHaveBeenCalledTimes(1);
     expect(callback).toHaveBeenCalledWith(
@@ -32,11 +37,21 @@ describe("EventMesh", () => {
     const mesh = EventMesh.getInstance({ enableWebSocket: false });
 
     expect(() =>
-      mesh.publish("invalid..topic", "event", { ok: false }, "local"),
+      mesh.publish({
+        topic: "invalid..topic",
+        event: "event",
+        payload: { ok: false },
+        scope: "local",
+      }),
     ).toThrow();
 
     expect(() =>
-      mesh.publish("invalid.#", "event", { ok: false }, "local"),
+      mesh.publish({
+        topic: "invalid.#",
+        event: "event",
+        payload: { ok: false },
+        scope: "local",
+      }),
     ).toThrow();
   });
 
@@ -46,7 +61,12 @@ describe("EventMesh", () => {
     const unsubscribe = mesh.subscribe("topic", "event", callback);
     unsubscribe();
 
-    mesh.publish("topic", "event", { ok: true }, "local");
+    mesh.publish({
+      topic: "topic",
+      event: "event",
+      payload: { ok: true },
+      scope: "local",
+    });
     expect(callback).not.toHaveBeenCalled();
   });
 
@@ -58,9 +78,9 @@ describe("EventMesh", () => {
   });
 
   it("throws when constructed with invalid config", () => {
-    expect(() =>
-      EventMesh.getInstance({ deliveryMode: "invalid" }),
-    ).toThrow(INVALID_DELIVERY_MODE);
+    expect(() => EventMesh.getInstance({ deliveryMode: "invalid" })).toThrow(
+      INVALID_DELIVERY_MODE,
+    );
   });
 
   it("throws when subscribing with invalid topic or event", () => {
@@ -81,7 +101,12 @@ describe("EventMesh", () => {
     mesh.close();
 
     const newMesh = EventMesh.getInstance({ enableWebSocket: false });
-    newMesh.publish("topic", "event", { ok: true }, "local");
+    newMesh.publish({
+      topic: "topic",
+      event: "event",
+      payload: { ok: true },
+      scope: "local",
+    });
 
     expect(callback).not.toHaveBeenCalled();
   });
@@ -100,13 +125,13 @@ describe("EventMesh", () => {
     const callback = jest.fn();
     mesh.subscribe("orders.created", "orderCreated", callback);
 
-    mesh.publish(
-      "orders.created",
-      "orderCreated",
-      { id: 1 },
-      "local",
-      { broadcastToPeers: true },
-    );
+    mesh.publish({
+      topic: "orders.created",
+      event: "orderCreated",
+      payload: { id: 1 },
+      scope: "local",
+      broadcastToPeers: true,
+    });
 
     expect(callback).toHaveBeenCalledWith(
       expect.objectContaining({ broadcastToPeers: true }),
@@ -118,7 +143,7 @@ describe("EventMesh", () => {
     const callback = jest.fn();
     mesh.subscribe("topic", "event", callback);
 
-    mesh.publish("topic", "event", { ok: true });
+    mesh.publish({ topic: "topic", event: "event", payload: { ok: true } });
 
     expect(callback).toHaveBeenCalledWith(
       expect.objectContaining({ scope: "local" }),
@@ -132,7 +157,12 @@ describe("EventMesh", () => {
     });
 
     expect(() =>
-      mesh.publish("topic", "event", { ok: true }, "local"),
+      mesh.publish({
+        topic: "topic",
+        event: "event",
+        payload: { ok: true },
+        scope: "local",
+      }),
     ).not.toThrow();
   });
 
@@ -143,7 +173,12 @@ describe("EventMesh", () => {
     });
 
     expect(() =>
-      mesh.publish("topic", "event", { ok: true }, "local"),
+      mesh.publish({
+        topic: "topic",
+        event: "event",
+        payload: { ok: true },
+        scope: "local",
+      }),
     ).not.toThrow();
   });
 
@@ -160,7 +195,12 @@ describe("EventMesh", () => {
       const callback = jest.fn();
       mesh.subscribe("orders.#", "*", callback);
 
-      mesh.publish("orders.created", "orderCreated", { id: 1 }, "local");
+      mesh.publish({
+        topic: "orders.created",
+        event: "orderCreated",
+        payload: { id: 1 },
+        scope: "local",
+      });
 
       expect(callback).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -175,7 +215,12 @@ describe("EventMesh", () => {
       const callback = jest.fn();
       mesh.subscribe("orders.*", "*", callback);
 
-      mesh.publish("orders.us", "orderCreated", { id: 1 }, "local");
+      mesh.publish({
+        topic: "orders.us",
+        event: "orderCreated",
+        payload: { id: 1 },
+        scope: "local",
+      });
 
       expect(callback).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -190,7 +235,12 @@ describe("EventMesh", () => {
       const callback = jest.fn();
       mesh.subscribe("orders.#", "*", callback);
 
-      mesh.publish("inventory.updated", "stockChanged", { qty: 1 }, "local");
+      mesh.publish({
+        topic: "inventory.updated",
+        event: "stockChanged",
+        payload: { qty: 1 },
+        scope: "local",
+      });
 
       expect(callback).not.toHaveBeenCalled();
     });

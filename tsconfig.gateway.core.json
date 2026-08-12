@@ -9,11 +9,15 @@
     "src/gateway/**/*",
     "src/typing/**/*",
     "src/utils/**/*",
-    "src/gateway.ts"
+    "src/gateway.ts",
+    "src/constants/shared.constants.ts"
   ],
   "exclude": [
     "src/gateway/adapters/**/*",
     "src/gateway.adapters.rabbitmq.ts",
-    "src/gateway.adapters.kafka.ts"
+    "src/gateway.adapters.kafka.ts",
+    "**/__tests__/**",
+    "**/*.test.ts",
+    "**/*.test.helpers.ts"
   ]
 }

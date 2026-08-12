@@ -3,7 +3,7 @@ import {
   isObject,
   isPositiveNumber,
   isValidString,
-} from "../../utils/validations.js";
+} from "../../utils/shared.validations.js";
 import type {
   BrokerMessageEnvelope,
   GatewayIncomingMessageWithClientId,

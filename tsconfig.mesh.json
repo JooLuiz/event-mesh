@@ -9,6 +9,8 @@
     "src/mesh/**/*",
     "src/typing/**/*",
     "src/utils/**/*",
-    "src/mesh.ts"
-  ]
+    "src/mesh.ts",
+    "src/constants/shared.constants.ts"
+  ],
+  "exclude": ["**/__tests__/**", "**/*.test.ts", "**/*.test.helpers.ts"]
 }

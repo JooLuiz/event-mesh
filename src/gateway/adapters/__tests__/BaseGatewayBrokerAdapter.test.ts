@@ -6,7 +6,7 @@ import {
   it,
   jest,
 } from "@jest/globals";
-import { BRIDGED_SOURCE_MUST_NOT_BE_EMPTY } from "../../../utils/constants.js";
+import { BRIDGED_SOURCE_MUST_NOT_BE_EMPTY } from "../../constants/gateway.constants.js";
 import type { BrokerMessageEnvelope } from "../../typings/gatewayTypes.js";
 import {
   TestGatewayBrokerAdapter,

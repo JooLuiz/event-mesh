@@ -7,9 +7,7 @@ import {
   jest,
 } from "@jest/globals";
 import { EventMesh } from "../EventMesh.js";
-import {
-  MESH_WEBSOCKET_CLIENT_NOT_INITIALIZED,
-} from "../../utils/constants.js";
+import { MESH_WEBSOCKET_CLIENT_NOT_INITIALIZED } from "../../mesh/constants/mesh.constants.js";
 import {
   getCreatedWebSocketCount,
   getLatestWebSocket,
@@ -55,7 +53,12 @@ describe("EventMesh websocket integration", () => {
     mesh.subscribe("orders.created", "orderCreated", jest.fn());
     openWebSocket(getLatestWebSocket());
 
-    mesh.publish("orders.created", "orderCreated", { id: 1 }, "distributed");
+    mesh.publish({
+      topic: "orders.created",
+      event: "orderCreated",
+      payload: { id: 1 },
+      scope: "distributed",
+    });
 
     expect(getLatestWebSocket().send).toHaveBeenCalledWith(
       expect.stringContaining('"scope":"distributed"'),
@@ -65,7 +68,12 @@ describe("EventMesh websocket integration", () => {
   it("publish with distributed scope does not send when WebSocket is disabled", () => {
     const mesh = EventMesh.getInstance({ enableWebSocket: false });
 
-    mesh.publish("orders.created", "orderCreated", { id: 1 }, "distributed");
+    mesh.publish({
+      topic: "orders.created",
+      event: "orderCreated",
+      payload: { id: 1 },
+      scope: "distributed",
+    });
 
     expect(getCreatedWebSocketCount()).toBe(0);
   });
@@ -103,7 +111,12 @@ describe("EventMesh websocket integration", () => {
     getEventMeshInternals(mesh).webSocketClient = null;
 
     expect(() =>
-      mesh.publish("orders.created", "orderCreated", { id: 1 }, "distributed"),
+      mesh.publish({
+        topic: "orders.created",
+        event: "orderCreated",
+        payload: { id: 1 },
+        scope: "distributed",
+      }),
     ).toThrow(MESH_WEBSOCKET_CLIENT_NOT_INITIALIZED);
   });
 
@@ -112,7 +125,9 @@ describe("EventMesh websocket integration", () => {
     const internals = getEventMeshInternals(mesh);
 
     expect(() =>
-      internals.triggerMessageToSocket(createTestMessage({ scope: "distributed" })),
+      internals.triggerMessageToSocket(
+        createTestMessage({ scope: "distributed" }),
+      ),
     ).not.toThrow();
   });
 

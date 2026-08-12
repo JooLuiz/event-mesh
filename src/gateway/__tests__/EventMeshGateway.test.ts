@@ -1,11 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, jest } from "@jest/globals";
 import WebSocket from "ws";
 import { EventMeshGateway } from "../EventMeshGateway.js";
+import { INVALID_TOPIC_MESSAGE } from "../../constants/shared.constants.js";
 import {
   EVENT_GATEWAY_ALREADY_STARTED,
   INVALID_PEER_REBROADCAST_POLICY,
-  INVALID_TOPIC_MESSAGE,
-} from "../../utils/constants.js";
+} from "../constants/gateway.constants.js";
 import {
   allocateGatewayPort,
   connectWebSocketClient,
@@ -257,7 +257,7 @@ describe("EventMeshGateway", () => {
     const { EventMeshGateway: GatewayClass } =
       await import("../EventMeshGateway.js");
     const { DEFAULT_INVALID_SUBSCRIPTION_ERROR } =
-      await import("../../utils/constants.js");
+      await import("../../constants/shared.constants.js");
     const gateway = GatewayClass.getInstance({ gatewayPort: allocateGatewayPort() });
 
     expect(() => gateway.subscribe("topic", "event", jest.fn())).toThrow(

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "@jest/globals";
-import { validateIncomingMessage } from "../validations.js";
-import { DEFAULT_INVALID_MESSAGE_ERROR, INVALID_SCOPE_MESSAGE } from "../constants.js";
+import { validateIncomingMessage } from "../shared.validations.js";
+import { DEFAULT_INVALID_MESSAGE_ERROR, INVALID_SCOPE_MESSAGE } from "../../constants/shared.constants.js";
 import type { EventMeshMessage } from "../../typing/types.js";
 
 describe("validateIncomingMessage", () => {
