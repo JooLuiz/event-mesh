@@ -5,13 +5,13 @@ import type {
   PendingDeliveryMessage,
 } from "../../typings/meshTypes.js";
 import type { EventMeshMessage } from "../../../typing/types.js";
+import { PendingMessageQueue } from "../pendingMessageQueue.js";
 import {
-  DEFAULT_LOCAL_QUEUE_MAX_SIZE,
   DEFAULT_MAX_ITERATIONS_PER_TICK,
+  DEFAULT_LOCAL_QUEUE_MAX_SIZE,
   DEFAULT_QUEUE_OVERFLOW_POLICY,
   SUBSCRIBER_CALLBACK_ERROR,
-} from "../../../utils/constants.js";
-import { PendingMessageQueue } from "../pendingMessageQueue.js";
+} from "../../constants/mesh.constants.js";
 
 class PerTopicDeliveryScheduler implements DeliveryScheduler {
   private static readonly HEAD_COMPACTION_THRESHOLD = 1024;

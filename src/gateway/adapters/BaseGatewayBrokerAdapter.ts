@@ -1,10 +1,11 @@
-import { BRIDGED_SOURCE_MUST_NOT_BE_EMPTY } from "../../utils/constants.js";
+import { BRIDGED_SOURCE_MUST_NOT_BE_EMPTY } from "../constants/gateway.constants.js";
 import { EventMeshGateway } from "../EventMeshGateway.js";
 import type {
   AdapterErrorContext,
   AdapterErrorPhase,
   BaseGatewayBrokerAdapterOptions,
   BrokerMessageEnvelope,
+  GatewayBridge,
   GatewayIncomingMessageWithClientId,
 } from "../typings/gatewayTypes.js";
 import { createBrokerEnvelopeFromGatewayMessage } from "./BrokerMessageEnvelope.js";
@@ -16,7 +17,7 @@ export interface GatewayBrokerAdapter {
 
 export abstract class BaseGatewayBrokerAdapter implements GatewayBrokerAdapter {
   // Readonly Props
-  protected readonly gateway: EventMeshGateway;
+  protected readonly gateway: GatewayBridge;
   private readonly bridgeSource: string;
   private readonly ownsGatewayLifecycle: boolean;
   private readonly gatewayTopicPattern: string;

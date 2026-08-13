@@ -2,7 +2,7 @@ import {
   TOPIC_WORD_SEPARATOR,
   MULTI_WORD_WILDCARD,
   SINGLE_WORD_WILDCARD,
-} from "./constants.js";
+} from "../constants/shared.constants.js";
 
 const splitTopicIntoWords = (topic: string): string[] =>
   topic.split(TOPIC_WORD_SEPARATOR);

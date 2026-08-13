@@ -1,17 +1,17 @@
+import { MESH_CONFIGURE_AFTER_INITIALIZATION } from "./mesh/constants/mesh.constants.js";
 import { EventMesh } from "./mesh/EventMesh.js";
 import type {
   EventMeshCallback,
   EventMeshConfig,
-  PublishOptions,
+  MeshPublishInput,
 } from "./mesh/typings/meshTypes.js";
+import { validateEventMeshConfigs } from "./mesh/utils/mesh.validations.js";
 import type {
   EventMeshMessage,
   EventMeshPayload,
   EventMeshScope,
   MessageOrigin,
 } from "./typing/types.js";
-import { MESH_CONFIGURE_AFTER_INITIALIZATION } from "./utils/constants.js";
-import { validateEventMeshConfigs } from "./utils/validations.js";
 
 let meshOptions: EventMeshConfig | undefined;
 let initialized = false;
@@ -47,7 +47,7 @@ export type {
   EventMeshPayload,
   EventMeshMessage,
   EventMeshCallback,
-  PublishOptions,
+  MeshPublishInput,
   MessageOrigin,
 };
 export default mesh;

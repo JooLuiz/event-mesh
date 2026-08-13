@@ -1,12 +1,10 @@
 import type {
+  BasePublishInput,
   EventMeshBaseConfig,
   EventMeshMessage,
+  EventMeshScope,
   GenericSubscribers,
 } from "../../typing/types.js";
-
-export interface PublishOptions {
-  broadcastToPeers?: boolean;
-}
 
 export interface EventMeshConfig extends EventMeshBaseConfig {
   enableWebSocket?: boolean;
@@ -52,3 +50,8 @@ export type QueueOverflowPolicy =
   | "dropOldest"
   | "dropNewest"
   | "rejectIncoming";
+
+export interface MeshPublishInput extends BasePublishInput {
+  scope?: EventMeshScope;
+  broadcastToPeers?: boolean;
+}

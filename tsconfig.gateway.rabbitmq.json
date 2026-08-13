@@ -14,6 +14,9 @@
   ],
   "exclude": [
     "src/gateway/adapters/KafkaGatewayAdapter.ts",
-    "src/gateway.adapters.kafka.ts"
+    "src/gateway.adapters.kafka.ts",
+    "**/__tests__/**",
+    "**/*.test.ts",
+    "**/*.test.helpers.ts"
   ]
 }

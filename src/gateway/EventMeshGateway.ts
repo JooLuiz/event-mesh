@@ -13,15 +13,15 @@ import { validateSubscription } from "../utils/validateSubscription.js";
 import { registerSubscriber } from "../utils/registerSubscriber.js";
 import {
   DEFAULT_INVALID_SUBSCRIPTION_ERROR,
+  GATEWAY_ORIGIN,
+} from "../constants/shared.constants.js";
+import {
   DEFAULT_PEER_REBROADCAST_POLICY,
   EVENT_GATEWAY_ALREADY_STARTED,
-  GATEWAY_ORIGIN,
   PORT_ALREADY_IN_USE,
-} from "../utils/constants.js";
-import {
-  validateEventGatewayConfigs,
-  validateMessageFormat,
-} from "../utils/validations.js";
+} from "./constants/gateway.constants.js";
+import { validateMessageFormat } from "../utils/shared.validations.js";
+import { validateEventGatewayConfigs } from "./utils/gateway.validations.js";
 
 class EventMeshGateway {
   //This guarantees that we don't duplicate the EventMeshGateway instance

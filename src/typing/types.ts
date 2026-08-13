@@ -41,3 +41,9 @@ export interface EventMeshMessage extends BaseMessage {
   timestamp: number;
   origin: MessageOrigin;
 }
+
+export interface BasePublishInput {
+  topic: string;
+  event: string;
+  payload: EventMeshPayload;
+}

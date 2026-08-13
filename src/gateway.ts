@@ -1,3 +1,4 @@
+import { GATEWAY_CONFIGURE_AFTER_INITIALIZATION } from "./gateway/constants/gateway.constants.js";
 import { EventMeshGateway } from "./gateway/EventMeshGateway.js";
 import type {
   EventMeshGatewayConfig,
@@ -5,9 +6,8 @@ import type {
   GatewayPublishInput,
   GatewaySubscriberCallback,
 } from "./gateway/typings/gatewayTypes.js";
+import { validateEventGatewayConfigs } from "./gateway/utils/gateway.validations.js";
 import type { EventMeshPayload } from "./typing/types.js";
-import { GATEWAY_CONFIGURE_AFTER_INITIALIZATION } from "./utils/constants.js";
-import { validateEventGatewayConfigs } from "./utils/validations.js";
 
 let gatewayOptions: EventMeshGatewayConfig | undefined;
 let initialized = false;

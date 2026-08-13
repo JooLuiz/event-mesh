@@ -10,12 +10,12 @@ import type {
   HandleIncomingMessageInput,
   PeerRebroadcastPolicy,
 } from "../typings/gatewayTypes.js";
-import { validateIncomingMessage } from "../../utils/validations.js";
+import { validateIncomingMessage } from "../../utils/shared.validations.js";
+import { getSubscribersToBeTriggered } from "../../utils/getSubscribers.js";
 import {
   ERROR_IN_GATEWAY_MESSAGE,
   GATEWAY_SUBSCRIBER_ERROR,
-} from "../../utils/constants.js";
-import { getSubscribersToBeTriggered } from "../../utils/getSubscribers.js";
+} from "../constants/gateway.constants.js";
 
 const reportMessageError = (
   handleMessageError: ((error: unknown) => void) | undefined,

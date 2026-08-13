@@ -1,12 +1,11 @@
 import { WebSocket, type RawData } from "ws";
 import type {
+  BasePublishInput,
   EventMeshBaseConfig,
   EventMeshMessage,
-  EventMeshPayload,
   GenericSubscribers,
   MessageOrigin,
 } from "../../typing/types.js";
-import type { EventMeshGateway } from "../EventMeshGateway.js";
 
 export type PeerRebroadcastPolicy = "never" | "always" | "perMessage";
 
@@ -33,10 +32,7 @@ export type GatewaySubscriberCallback = (
   message: GatewayIncomingMessageWithClientId,
 ) => void | Promise<void>;
 
-export interface GatewayPublishInput {
-  topic: string;
-  event: string;
-  payload: EventMeshPayload;
+export interface GatewayPublishInput extends BasePublishInput {
   targetClientId?: string;
 }
 
@@ -64,10 +60,21 @@ export interface AdapterErrorContext {
   error: unknown;
 }
 
+export interface GatewayBridge {
+  publish(input: GatewayPublishInput): void;
+  subscribe(
+    topic: string,
+    event: string,
+    callback: GatewaySubscriberCallback,
+  ): () => void;
+  start(): Promise<void>;
+  stop(): Promise<void>;
+}
+
 export interface BaseGatewayBrokerAdapterOptions {
   bridgeSource: string;
   gatewayConfig?: EventMeshGatewayConfig;
-  gatewayInstance?: EventMeshGateway;
+  gatewayInstance?: GatewayBridge;
   ownsGatewayLifecycle?: boolean;
   gatewayTopicPattern?: string;
   gatewayEventPattern?: string;
