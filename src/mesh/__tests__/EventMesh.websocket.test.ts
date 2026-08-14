@@ -19,6 +19,7 @@ import {
   getEventMeshInternals,
   setupMockWebSocket,
   teardownMockWebSocket,
+  TEST_TRACE_ID_FACTORY,
 } from "./EventMesh.test.helpers.js";
 
 describe("EventMesh websocket integration", () => {
@@ -32,7 +33,10 @@ describe("EventMesh websocket integration", () => {
   });
 
   it("connects WebSocket client on construction with default gateway url", () => {
-    EventMesh.getInstance({ enableWebSocket: true });
+    EventMesh.getInstance({
+      enableWebSocket: true,
+      traceIdFactory: TEST_TRACE_ID_FACTORY,
+    });
 
     expect(getCreatedWebSocketCount()).toBe(1);
     expect(getLatestWebSocket().url).toBe("ws://localhost:3002");
@@ -43,13 +47,17 @@ describe("EventMesh websocket integration", () => {
       enableWebSocket: true,
       gatewayUrl: "ws://custom-host",
       gatewayPort: 4000,
+      traceIdFactory: TEST_TRACE_ID_FACTORY,
     });
 
     expect(getLatestWebSocket().url).toBe("ws://custom-host:4000");
   });
 
   it("publish with distributed scope sends message through WebSocket when socket is open", () => {
-    const mesh = EventMesh.getInstance({ enableWebSocket: true });
+    const mesh = EventMesh.getInstance({
+      enableWebSocket: true,
+      traceIdFactory: TEST_TRACE_ID_FACTORY,
+    });
     mesh.subscribe("orders.created", "orderCreated", jest.fn());
     openWebSocket(getLatestWebSocket());
 
@@ -79,7 +87,10 @@ describe("EventMesh websocket integration", () => {
   });
 
   it("delivers incoming WebSocket messages to subscribers", () => {
-    const mesh = EventMesh.getInstance({ enableWebSocket: true });
+    const mesh = EventMesh.getInstance({
+      enableWebSocket: true,
+      traceIdFactory: TEST_TRACE_ID_FACTORY,
+    });
     const callback = jest.fn();
     mesh.subscribe("orders.created", "orderCreated", callback);
 
@@ -98,7 +109,10 @@ describe("EventMesh websocket integration", () => {
   });
 
   it("close closes the underlying WebSocket client", () => {
-    const mesh = EventMesh.getInstance({ enableWebSocket: true });
+    const mesh = EventMesh.getInstance({
+      enableWebSocket: true,
+      traceIdFactory: TEST_TRACE_ID_FACTORY,
+    });
     openWebSocket(getLatestWebSocket());
 
     mesh.close();
@@ -107,7 +121,10 @@ describe("EventMesh websocket integration", () => {
   });
 
   it("throws MESH_WEBSOCKET_CLIENT_NOT_INITIALIZED when publishing distributed with null client", () => {
-    const mesh = EventMesh.getInstance({ enableWebSocket: true });
+    const mesh = EventMesh.getInstance({
+      enableWebSocket: true,
+      traceIdFactory: TEST_TRACE_ID_FACTORY,
+    });
     getEventMeshInternals(mesh).webSocketClient = null;
 
     expect(() =>
@@ -143,8 +160,56 @@ describe("EventMesh websocket integration", () => {
       pendingMessagesOverflowPolicy: "dropNewest",
       onPendingMessageDropped,
       deliverySchedulerConfig: { maxIterationsPerTick: 100 },
+      traceIdFactory: TEST_TRACE_ID_FACTORY,
     });
 
     expect(getLatestWebSocket().url).toBe("ws://localhost:3002");
+  });
+
+  it("publish with distributed scope sends the assigned traceId through WebSocket", () => {
+    const mesh = EventMesh.getInstance({
+      enableWebSocket: true,
+      traceIdFactory: TEST_TRACE_ID_FACTORY,
+    });
+    mesh.subscribe("orders.created", "orderCreated", jest.fn());
+    openWebSocket(getLatestWebSocket());
+    mesh.publish({
+      topic: "orders.created",
+      event: "orderCreated",
+      payload: { id: 1 },
+      scope: "distributed",
+    });
+    const sentPayload = getLatestWebSocket().send.mock.calls[0]?.[0];
+    expect(typeof sentPayload).toBe("string");
+    expect(JSON.parse(sentPayload as string)).toEqual(
+      expect.objectContaining({
+        scope: "distributed",
+        topic: "orders.created",
+        event: "orderCreated",
+        payload: { id: 1 },
+        traceId: "test-trace-id",
+      }),
+    );
+  });
+
+  it("publish with distributed scope preserves an explicit traceId on WebSocket", () => {
+    const mesh = EventMesh.getInstance({
+      enableWebSocket: true,
+      traceIdFactory: TEST_TRACE_ID_FACTORY,
+    });
+    openWebSocket(getLatestWebSocket());
+    mesh.publish({
+      topic: "orders.created",
+      event: "orderCreated",
+      payload: { id: 1 },
+      scope: "distributed",
+      traceId: "client-trace",
+    });
+    const sentPayload = getLatestWebSocket().send.mock.calls[0]?.[0];
+    expect(JSON.parse(sentPayload as string)).toEqual(
+      expect.objectContaining({
+        traceId: "client-trace",
+      }),
+    );
   });
 });

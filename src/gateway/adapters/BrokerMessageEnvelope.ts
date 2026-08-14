@@ -20,7 +20,8 @@ export const createBrokerEnvelopeFromGatewayMessage = (
     timestamp: incomingMessage.timestamp,
     broadcastToPeers: incomingMessage.broadcastToPeers,
     origin: incomingMessage.origin,
-    sourceClientId: incomingMessage.clientId,
+    sourceClientId: incomingMessage.sourceClientId,
+    traceId: incomingMessage.traceId,
     bridgeSource,
   };
 };

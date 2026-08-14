@@ -27,7 +27,7 @@ function createGatewayIncomingMessage(
   overrides: Partial<GatewayIncomingMessageWithClientId> = {},
 ): GatewayIncomingMessageWithClientId {
   return {
-    clientId: "client-1",
+    sourceClientId: "client-1",
     topic: "orders.created",
     event: "orderCreated",
     payload: { id: 1 },

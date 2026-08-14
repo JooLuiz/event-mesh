@@ -29,6 +29,7 @@ import {
   DEFAULT_RECONNECT_MAX_DELAY_MS,
 } from "./constants/mesh.constants.js";
 import { validateEventMeshConfigs } from "./utils/mesh.validations.js";
+import { handleMessageTraceId } from "../utils/traceIdHandler.js";
 
 class EventMesh {
   //This guarantees that we don't duplicate the EventMesh instance
@@ -47,6 +48,8 @@ class EventMesh {
     Map<string, Set<EventMeshCallback>>
   >();
   private readonly deliveryScheduler: DeliveryScheduler;
+  private readonly assignMessageTraceId: boolean;
+  private readonly traceIdFactory: () => string;
 
   //General Variables
   private webSocketClient: MeshWebSocketClient | null;
@@ -71,6 +74,11 @@ class EventMesh {
     const gatewayUrl = options?.gatewayUrl ?? DEFAULT_GATEWAY_URL;
     const gatewayPort = options?.gatewayPort ?? DEFAULT_GATEWAY_PORT;
     this.enableWebSocket = options?.enableWebSocket ?? DEFAULT_ENABLE_WEBSOCKET;
+
+    this.assignMessageTraceId =
+      options?.assignMessageTraceId ?? this.enableWebSocket;
+    this.traceIdFactory =
+      options?.traceIdFactory ?? globalThis.crypto.randomUUID;
 
     if (!this.enableWebSocket) {
       this.webSocketClient = null;
@@ -98,6 +106,8 @@ class EventMesh {
           rawData,
           this.subscribers,
           this.deliveryScheduler,
+          this.assignMessageTraceId,
+          this.traceIdFactory,
         ),
     });
 
@@ -119,7 +129,7 @@ class EventMesh {
   };
 
   public publish = (input: MeshPublishInput): void => {
-    const { scope, topic, event, payload, broadcastToPeers } = input;
+    const { scope, topic, event, payload, broadcastToPeers, traceId } = input;
 
     const validationResp = validateMessageFormat(
       scope ?? "local",
@@ -128,20 +138,30 @@ class EventMesh {
       payload,
       MESH_ORIGIN,
       broadcastToPeers,
+      undefined,
+      traceId,
     );
 
     if (!validationResp.isValid) {
       throw new Error(validationResp.errorMessage);
     }
 
+    const { typedMessage: validatedMessage } = validationResp;
+
+    const typedMessage = handleMessageTraceId(
+      validatedMessage,
+      this.assignMessageTraceId,
+      this.traceIdFactory,
+    );
+
     triggerMessageToSubscribers(
-      validationResp.typedMessage,
+      typedMessage,
       this.subscribers,
       this.deliveryScheduler,
     );
 
     if (scope === "distributed" && this.enableWebSocket) {
-      this.triggerMessageToSocket(validationResp.typedMessage);
+      this.triggerMessageToSocket(typedMessage);
     }
   };
 

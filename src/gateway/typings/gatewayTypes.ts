@@ -18,7 +18,7 @@ export interface EventMeshGatewayConfig extends EventMeshBaseConfig {
 }
 
 export interface GatewaySubscriberErrorContext {
-  clientId: string;
+  sourceClientId: string;
   topic: string;
   event: string;
   error: unknown;
@@ -26,7 +26,7 @@ export interface GatewaySubscriberErrorContext {
 
 export type GatewayIncomingMessage = Omit<EventMeshMessage, "scope">;
 export type GatewayIncomingMessageWithClientId = GatewayIncomingMessage & {
-  clientId: string;
+  sourceClientId: string;
 };
 export type GatewaySubscriberCallback = (
   message: GatewayIncomingMessageWithClientId,
@@ -37,16 +37,18 @@ export interface GatewayPublishInput extends BasePublishInput {
 }
 
 export interface HandleIncomingMessageInput {
-  clientId: string;
+  sourceClientId: string;
   clientSocket: WebSocket;
   rawMessage: RawData;
   connectedClients: Map<string, WebSocket>;
   subscribers: GenericSubscribers<GatewaySubscriberCallback>;
   handleMessageError: (error: unknown) => void;
   handleSubscriberError: (
-    context: Omit<GatewaySubscriberErrorContext, "clientId">,
+    context: Omit<GatewaySubscriberErrorContext, "sourceClientId">,
   ) => void;
   peerRebroadcastPolicy: PeerRebroadcastPolicy;
+  assignMessageTraceId: boolean;
+  traceIdFactory: () => string;
 }
 
 export type AdapterErrorPhase =

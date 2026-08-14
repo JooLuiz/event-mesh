@@ -22,6 +22,7 @@ import {
 } from "./constants/gateway.constants.js";
 import { validateMessageFormat } from "../utils/shared.validations.js";
 import { validateEventGatewayConfigs } from "./utils/gateway.validations.js";
+import { handleMessageTraceId } from "../utils/traceIdHandler.js";
 
 class EventMeshGateway {
   //This guarantees that we don't duplicate the EventMeshGateway instance
@@ -48,6 +49,8 @@ class EventMeshGateway {
   private readonly connectedClients = new Map<string, WebSocket>();
   private readonly subscribers: GenericSubscribers<GatewaySubscriberCallback> =
     new Map<string, Map<string, Set<GatewaySubscriberCallback>>>();
+  private readonly assignMessageTraceId: boolean;
+  private readonly traceIdFactory: () => string;
 
   //Constructor
   private constructor(options?: EventMeshGatewayConfig) {
@@ -61,6 +64,8 @@ class EventMeshGateway {
     this.onSubscriberError = options?.onSubscriberError;
     this.peerRebroadcastPolicy =
       options?.peerRebroadcastPolicy ?? DEFAULT_PEER_REBROADCAST_POLICY;
+    this.assignMessageTraceId = options?.assignMessageTraceId ?? true;
+    this.traceIdFactory = options?.traceIdFactory ?? randomUUID;
   }
 
   public start = (): Promise<void> => {
@@ -89,7 +94,7 @@ class EventMeshGateway {
 
           clientSocket.on("message", (rawMessage: RawData) => {
             handleIncomingMessage({
-              clientId,
+              sourceClientId: clientId,
               clientSocket,
               rawMessage,
               connectedClients: this.connectedClients,
@@ -98,11 +103,16 @@ class EventMeshGateway {
                 this.onMessageError?.(clientId, error);
               },
               handleSubscriberError: (
-                context: Omit<GatewaySubscriberErrorContext, "clientId">,
+                context: Omit<GatewaySubscriberErrorContext, "sourceClientId">,
               ) => {
-                this.onSubscriberError?.({ clientId, ...context });
+                this.onSubscriberError?.({
+                  sourceClientId: clientId,
+                  ...context,
+                });
               },
               peerRebroadcastPolicy: this.peerRebroadcastPolicy,
+              assignMessageTraceId: this.assignMessageTraceId,
+              traceIdFactory: this.traceIdFactory,
             });
           });
 
@@ -144,13 +154,24 @@ class EventMeshGateway {
       input.event,
       input.payload,
       GATEWAY_ORIGIN,
+      undefined,
+      undefined,
+      input.traceId,
     );
 
     if (!validationResp.isValid) {
       throw new Error(validationResp.errorMessage);
     }
 
-    const serializedMessage = JSON.stringify(validationResp.typedMessage);
+    const { typedMessage: validatedMessage } = validationResp;
+
+    const typedMessage = handleMessageTraceId(
+      validatedMessage,
+      this.assignMessageTraceId,
+      this.traceIdFactory,
+    );
+
+    const serializedMessage = JSON.stringify(typedMessage);
 
     if (input.targetClientId) {
       const targetSocket = this.connectedClients.get(input.targetClientId);

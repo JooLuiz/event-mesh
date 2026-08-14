@@ -20,6 +20,7 @@ import {
   restoreBridgedWebSocket,
   waitForMeshWebSocketOpen,
 } from "./EventMesh.gateway.integration.test.helpers.js";
+import { TEST_TRACE_ID_FACTORY } from "./EventMesh.test.helpers.js";
 
 describe("EventMesh gateway integration", () => {
   beforeEach(() => {
@@ -41,6 +42,7 @@ describe("EventMesh gateway integration", () => {
       enableWebSocket: true,
       gatewayUrl: "ws://localhost",
       gatewayPort,
+      traceIdFactory: TEST_TRACE_ID_FACTORY,
     });
     await waitForMeshWebSocketOpen(mesh);
 
@@ -77,6 +79,7 @@ describe("EventMesh gateway integration", () => {
       enableWebSocket: true,
       gatewayUrl: "ws://localhost",
       gatewayPort,
+      traceIdFactory: TEST_TRACE_ID_FACTORY,
     });
     await waitForMeshWebSocketOpen(mesh);
 
@@ -129,6 +132,7 @@ describe("EventMesh gateway integration", () => {
       enableWebSocket: true,
       gatewayUrl: "ws://localhost",
       gatewayPort,
+      traceIdFactory: TEST_TRACE_ID_FACTORY,
     });
     await waitForMeshWebSocketOpen(mesh);
 
@@ -147,7 +151,7 @@ describe("EventMesh gateway integration", () => {
         event: "orderCreated",
         payload: { id: 9 },
         origin: "mesh",
-        clientId: expect.any(String),
+        sourceClientId: expect.any(String),
       }),
     );
   });
@@ -161,6 +165,7 @@ describe("EventMesh gateway integration", () => {
       enableWebSocket: true,
       gatewayUrl: "ws://localhost",
       gatewayPort,
+      traceIdFactory: TEST_TRACE_ID_FACTORY,
     });
     await waitForMeshWebSocketOpen(mesh);
 

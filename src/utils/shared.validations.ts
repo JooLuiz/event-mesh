@@ -20,6 +20,7 @@ import {
   INVALID_TOPIC_MESSAGE,
   INVALID_TOPIC_MISUSED_WILDCARD_MESSAGE,
   INVALID_TOPIC_WILDCARD_ON_PUBLISH_MESSAGE,
+  INVALID_TRACE_ID,
   TOPIC_WILDCARD_REGEX,
   TOPIC_WORD_SEPARATOR,
 } from "../constants/shared.constants.js";
@@ -150,6 +151,15 @@ const validatePayload = (payload: unknown): ValidationResponse => {
   return { isValid: true };
 };
 
+const validateTraceId = (traceId: unknown): ValidationResponse => {
+  if (traceId === undefined) return { isValid: true };
+
+  if (!isValidString(traceId))
+    return { isValid: false, errorMessage: INVALID_TRACE_ID };
+
+  return { isValid: true };
+};
+
 const validateOrigin = (origin: unknown): ValidationResponse => {
   if (origin !== "gateway" && origin !== "mesh") {
     return { isValid: false, errorMessage: INVALID_ORIGIN };
@@ -182,7 +192,11 @@ const validateMessageMetadata = (
   origin: unknown,
   broadcastToPeers?: unknown,
   timestamp?: unknown,
+  traceId?: unknown,
 ): ValidationResponse => {
+  const traceIdResp = validateTraceId(traceId);
+  if (!traceIdResp.isValid) return traceIdResp;
+
   const originResp = validateOrigin(origin);
   if (!originResp.isValid) return originResp;
 
@@ -207,17 +221,18 @@ const validateMessageFormat = (
   origin: unknown,
   broadcastToPeers?: unknown,
   timestamp?: unknown,
+  traceId?: unknown,
 ): ValidationResponseWithTypedMessage => {
-  const scopeValidationResp = validateScope(scope);
+  const traceIdValidationResp = validateTraceId(traceId);
+  if (!traceIdValidationResp.isValid) return traceIdValidationResp;
 
+  const scopeValidationResp = validateScope(scope);
   if (!scopeValidationResp.isValid) return scopeValidationResp;
 
   const topicValidationResp = validateTopic(topic, true);
-
   if (!topicValidationResp.isValid) return topicValidationResp;
 
   const eventValidationResp = validateEvent(event, true);
-
   if (!eventValidationResp.isValid) return eventValidationResp;
 
   const payloadValidationResp = validatePayload(payload);
@@ -227,6 +242,7 @@ const validateMessageFormat = (
     origin,
     broadcastToPeers,
     timestamp,
+    traceId,
   );
   if (!validateMetadataResp.isValid) return validateMetadataResp;
 
@@ -245,6 +261,7 @@ const validateMessageFormat = (
     broadcastToPeers: normalizedBroadcastToPeers,
     timestamp: normalizedTimestamp,
     origin,
+    ...(typeof traceId === "string" ? { traceId } : {}),
   } as EventMeshMessage;
 
   return { isValid: true, typedMessage };
@@ -264,6 +281,7 @@ const validateIncomingMessage = (
     }
 
     const {
+      traceId,
       scope,
       topic,
       event,
@@ -281,6 +299,7 @@ const validateIncomingMessage = (
       origin,
       broadcastToPeers,
       timestamp,
+      traceId,
     );
 
     if (!messageValidationResp.isValid) {

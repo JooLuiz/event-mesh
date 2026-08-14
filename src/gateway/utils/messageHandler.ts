@@ -16,6 +16,7 @@ import {
   ERROR_IN_GATEWAY_MESSAGE,
   GATEWAY_SUBSCRIBER_ERROR,
 } from "../constants/gateway.constants.js";
+import { handleMessageTraceId } from "../../utils/traceIdHandler.js";
 
 const reportMessageError = (
   handleMessageError: ((error: unknown) => void) | undefined,
@@ -31,7 +32,7 @@ const reportMessageError = (
 
 const reportSubscriberError = (
   handleSubscriberError:
-    | ((context: Omit<GatewaySubscriberErrorContext, "clientId">) => void)
+    | ((context: Omit<GatewaySubscriberErrorContext, "sourceClientId">) => void)
     | undefined,
   incomingMessage: GatewayIncomingMessageWithClientId,
   subscriberError: unknown,
@@ -73,7 +74,7 @@ const notifyGatewaySubscribers = (
   subscribers: GenericSubscribers<GatewaySubscriberCallback>,
   incomingMessage: GatewayIncomingMessageWithClientId,
   handleSubscriberError?: (
-    context: Omit<GatewaySubscriberErrorContext, "clientId">,
+    context: Omit<GatewaySubscriberErrorContext, "sourceClientId">,
   ) => void,
 ): void => {
   const callbacks = getSubscribersToBeTriggered(subscribers, incomingMessage);
@@ -112,7 +113,7 @@ export const handleIncomingMessage = (
   try {
     stringedMessage = input.rawMessage.toString();
   } catch (error) {
-    reportMessageError(input.handleMessageError, input.clientId, error);
+    reportMessageError(input.handleMessageError, input.sourceClientId, error);
     return;
   }
   const validationResp = validateIncomingMessage(stringedMessage);
@@ -120,13 +121,19 @@ export const handleIncomingMessage = (
   if (!validationResp.isValid) {
     reportMessageError(
       input.handleMessageError,
-      input.clientId,
+      input.sourceClientId,
       new Error(validationResp.errorMessage),
     );
     return;
   }
 
-  const { typedMessage } = validationResp;
+  const { typedMessage: validatedMessage } = validationResp;
+
+  const typedMessage = handleMessageTraceId(
+    validatedMessage,
+    input.assignMessageTraceId,
+    input.traceIdFactory,
+  );
 
   const shouldRebroadcast = shouldRebroadcastToOtherClients(
     input.peerRebroadcastPolicy,
@@ -135,25 +142,33 @@ export const handleIncomingMessage = (
 
   if (shouldRebroadcast) {
     rebroadcastToOtherClients(
-      input.clientId,
+      input.sourceClientId,
       input.connectedClients,
       typedMessage,
     );
   }
 
-  const { topic, event, payload, origin, broadcastToPeers, timestamp } =
-    typedMessage;
+  const {
+    topic,
+    event,
+    payload,
+    origin,
+    broadcastToPeers,
+    timestamp,
+    traceId,
+  } = typedMessage;
 
   notifyGatewaySubscribers(
     input.subscribers,
     {
-      clientId: input.clientId,
+      sourceClientId: input.sourceClientId,
       topic,
       event,
       payload,
       origin,
       broadcastToPeers,
       timestamp,
+      traceId,
     },
     input.handleSubscriberError,
   );

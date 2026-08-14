@@ -9,7 +9,7 @@ describe("BrokerMessageEnvelope", () => {
   describe("createBrokerEnvelopeFromGatewayMessage", () => {
     it("maps gateway incoming message fields into a broker envelope", () => {
       const incomingMessage = createGatewayIncomingMessage({
-        clientId: "client-42",
+        sourceClientId: "client-42",
         topic: "inventory.updated",
         event: "stockChanged",
         payload: { qty: 10 },
@@ -29,7 +29,25 @@ describe("BrokerMessageEnvelope", () => {
         origin: "gateway",
         sourceClientId: "client-42",
         bridgeSource: "rabbit-bridge",
+        traceId: undefined,
       });
+    });
+
+    it("copies traceId from the gateway incoming message onto the envelope", () => {
+      const incomingMessage = createGatewayIncomingMessage({
+        sourceClientId: "client-42",
+        traceId: "trace-abc",
+      });
+
+      expect(
+        createBrokerEnvelopeFromGatewayMessage(incomingMessage, "rabbit-bridge"),
+      ).toEqual(
+        expect.objectContaining({
+          sourceClientId: "client-42",
+          bridgeSource: "rabbit-bridge",
+          traceId: "trace-abc",
+        }),
+      );
     });
   });
 

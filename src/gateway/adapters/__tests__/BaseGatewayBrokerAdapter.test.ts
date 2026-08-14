@@ -88,6 +88,7 @@ describe("BaseGatewayBrokerAdapter", () => {
     const envelope = createValidBrokerEnvelope({
       bridgeSource: "bridge-b",
       targetClientId: "client-9",
+      traceId: "trace-from-broker",
     });
 
     await adapter.testForwardEnvelopeToGateway(envelope);
@@ -97,6 +98,7 @@ describe("BaseGatewayBrokerAdapter", () => {
       event: envelope.event,
       payload: envelope.payload,
       targetClientId: "client-9",
+      traceId: "trace-from-broker",
     });
   });
 

@@ -48,6 +48,8 @@ function createDeliverySchedulerMock(): DeliveryScheduler {
   };
 }
 
+const TEST_TRACE_ID_FACTORY = (): string => "test-trace-id";
+
 describe("mesh messageHandler", () => {
   let consoleErrorSpy: ReturnType<typeof jest.spyOn>;
 
@@ -122,7 +124,13 @@ describe("mesh messageHandler", () => {
       const subscribers: EventMeshSubscribers = new Map();
       const invalidRawData = new ArrayBuffer(8);
 
-      handleIncomingMessage(invalidRawData, subscribers, deliveryScheduler);
+      handleIncomingMessage(
+        invalidRawData,
+        subscribers,
+        deliveryScheduler,
+        false,
+        TEST_TRACE_ID_FACTORY,
+      );
 
       expect(consoleErrorSpy).toHaveBeenCalledWith(
         DEFAULT_INVALID_MESSAGE_ERROR,
@@ -135,7 +143,13 @@ describe("mesh messageHandler", () => {
       const deliveryScheduler = createDeliverySchedulerMock();
       const subscribers: EventMeshSubscribers = new Map();
 
-      handleIncomingMessage("", subscribers, deliveryScheduler);
+      handleIncomingMessage(
+        "",
+        subscribers,
+        deliveryScheduler,
+        false,
+        TEST_TRACE_ID_FACTORY,
+      );
 
       expect(consoleErrorSpy).toHaveBeenCalledWith(
         DEFAULT_INVALID_MESSAGE_ERROR,
@@ -148,7 +162,13 @@ describe("mesh messageHandler", () => {
       const deliveryScheduler = createDeliverySchedulerMock();
       const subscribers: EventMeshSubscribers = new Map();
 
-      handleIncomingMessage("{ invalid json", subscribers, deliveryScheduler);
+      handleIncomingMessage(
+        "{ invalid json",
+        subscribers,
+        deliveryScheduler,
+        false,
+        TEST_TRACE_ID_FACTORY,
+      );
 
       expect(consoleErrorSpy).not.toHaveBeenCalled();
       expect(deliveryScheduler.scheduleDelivery).not.toHaveBeenCalled();
@@ -171,6 +191,8 @@ describe("mesh messageHandler", () => {
         createValidRawMessage(),
         subscribers,
         deliveryScheduler,
+        false,
+        TEST_TRACE_ID_FACTORY,
       );
 
       expect(deliveryScheduler.scheduleDelivery).not.toHaveBeenCalled();
@@ -188,6 +210,8 @@ describe("mesh messageHandler", () => {
         createValidRawMessage(),
         subscribers,
         deliveryScheduler,
+        false,
+        TEST_TRACE_ID_FACTORY,
       );
 
       expect(consoleErrorSpy).not.toHaveBeenCalled();
@@ -214,6 +238,8 @@ describe("mesh messageHandler", () => {
         createValidRawMessage(),
         subscribers,
         deliveryScheduler,
+        false,
+        TEST_TRACE_ID_FACTORY,
       );
 
       expect(consoleErrorSpy).toHaveBeenCalledWith(
@@ -222,6 +248,78 @@ describe("mesh messageHandler", () => {
       );
       expect(deliveryScheduler.scheduleDelivery).not.toHaveBeenCalled();
       jest.unstable_unmockModule("../../../utils/shared.validations.js");
+    });
+
+    it("does not assign a traceId when assignMessageTraceId is false", () => {
+      const deliveryScheduler = createDeliverySchedulerMock();
+      const subscribers: EventMeshSubscribers = new Map();
+      const callback = jest.fn<EventMeshCallback>();
+
+      registerSubscriber(subscribers, "orders.created", "orderCreated", callback);
+
+      handleIncomingMessage(
+        createValidRawMessage(),
+        subscribers,
+        deliveryScheduler,
+        false,
+        TEST_TRACE_ID_FACTORY,
+      );
+
+      expect(deliveryScheduler.scheduleDelivery).toHaveBeenCalledTimes(1);
+      const scheduledMessage = (
+        deliveryScheduler.scheduleDelivery as jest.Mock
+      ).mock.calls[0]?.[0] as EventMeshMessage;
+      expect(scheduledMessage.topic).toBe("orders.created");
+      expect(scheduledMessage.event).toBe("orderCreated");
+      expect(scheduledMessage.traceId).toBeUndefined();
+    });
+
+    it("assigns a generated traceId when assignMessageTraceId is true", () => {
+      const deliveryScheduler = createDeliverySchedulerMock();
+      const subscribers: EventMeshSubscribers = new Map();
+      const callback = jest.fn<EventMeshCallback>();
+
+      registerSubscriber(subscribers, "orders.created", "orderCreated", callback);
+
+      handleIncomingMessage(
+        createValidRawMessage(),
+        subscribers,
+        deliveryScheduler,
+        true,
+        () => "generated-mesh-trace",
+      );
+
+      expect(deliveryScheduler.scheduleDelivery).toHaveBeenCalledWith(
+        expect.objectContaining({
+          topic: "orders.created",
+          event: "orderCreated",
+          traceId: "generated-mesh-trace",
+        }),
+        expect.any(Set),
+      );
+    });
+
+    it("preserves an existing traceId when assignMessageTraceId is true", () => {
+      const deliveryScheduler = createDeliverySchedulerMock();
+      const subscribers: EventMeshSubscribers = new Map();
+      const callback = jest.fn<EventMeshCallback>();
+
+      registerSubscriber(subscribers, "orders.created", "orderCreated", callback);
+
+      handleIncomingMessage(
+        createValidRawMessage({ traceId: "existing-mesh-trace" }),
+        subscribers,
+        deliveryScheduler,
+        true,
+        () => "generated-mesh-trace",
+      );
+
+      expect(deliveryScheduler.scheduleDelivery).toHaveBeenCalledWith(
+        expect.objectContaining({
+          traceId: "existing-mesh-trace",
+        }),
+        expect.any(Set),
+      );
     });
   });
 });

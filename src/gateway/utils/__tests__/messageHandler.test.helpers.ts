@@ -46,7 +46,7 @@ function createHandleIncomingMessageInput(
   ]);
 
   return {
-    clientId: "client-a",
+    sourceClientId: "client-a",
     clientSocket: originSocket,
     rawMessage: createValidGatewayRawMessage(),
     connectedClients,
@@ -54,6 +54,8 @@ function createHandleIncomingMessageInput(
     handleMessageError: jest.fn(),
     handleSubscriberError: jest.fn(),
     peerRebroadcastPolicy: "never" as PeerRebroadcastPolicy,
+    assignMessageTraceId: false,
+    traceIdFactory: () => "test-trace-id",
     ...overrides,
   };
 }
@@ -62,7 +64,7 @@ function createGatewayIncomingMessage(
   overrides: Partial<GatewayIncomingMessageWithClientId> = {},
 ): GatewayIncomingMessageWithClientId {
   return {
-    clientId: "client-a",
+    sourceClientId: "client-a",
     topic: "orders.created",
     event: "orderCreated",
     payload: { id: 1 },

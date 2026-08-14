@@ -138,6 +138,74 @@ describe("EventMesh", () => {
     );
   });
 
+  it("does not auto-assign traceId when websockets are disabled by default", () => {
+    const mesh = EventMesh.getInstance({ enableWebSocket: false });
+    const callback = jest.fn();
+    mesh.subscribe("orders.created", "orderCreated", callback);
+
+    mesh.publish({
+      topic: "orders.created",
+      event: "orderCreated",
+      payload: { id: 1 },
+      scope: "local",
+    });
+
+    expect(callback).toHaveBeenCalledTimes(1);
+    const deliveredMessage = callback.mock.calls[0]?.[0] as {
+      topic: string;
+      traceId?: string;
+    };
+    expect(deliveredMessage.topic).toBe("orders.created");
+    expect(deliveredMessage.traceId).toBeUndefined();
+  });
+
+  it("assigns a generated traceId when assignMessageTraceId is enabled", () => {
+    const mesh = EventMesh.getInstance({
+      enableWebSocket: false,
+      assignMessageTraceId: true,
+      traceIdFactory: () => "mesh-generated-trace",
+    });
+    const callback = jest.fn();
+    mesh.subscribe("orders.created", "orderCreated", callback);
+
+    mesh.publish({
+      topic: "orders.created",
+      event: "orderCreated",
+      payload: { id: 1 },
+      scope: "local",
+    });
+
+    expect(callback).toHaveBeenCalledWith(
+      expect.objectContaining({
+        traceId: "mesh-generated-trace",
+      }),
+    );
+  });
+
+  it("preserves an explicit publish traceId when assignMessageTraceId is enabled", () => {
+    const mesh = EventMesh.getInstance({
+      enableWebSocket: false,
+      assignMessageTraceId: true,
+      traceIdFactory: () => "mesh-generated-trace",
+    });
+    const callback = jest.fn();
+    mesh.subscribe("orders.created", "orderCreated", callback);
+
+    mesh.publish({
+      topic: "orders.created",
+      event: "orderCreated",
+      payload: { id: 1 },
+      scope: "local",
+      traceId: "client-trace",
+    });
+
+    expect(callback).toHaveBeenCalledWith(
+      expect.objectContaining({
+        traceId: "client-trace",
+      }),
+    );
+  });
+
   it("publish defaults scope to local when omitted", () => {
     const mesh = EventMesh.getInstance({ enableWebSocket: false });
     const callback = jest.fn();

@@ -37,3 +37,4 @@ export const INVALID_TIMESTAMP =
   "Property 'timestamp' must be a positive number.";
 export const INVALID_ORIGIN =
   "Property 'origin' must be either 'mesh' or 'gateway'.";
+export const INVALID_TRACE_ID = "Property 'traceId' must be a valid string";
