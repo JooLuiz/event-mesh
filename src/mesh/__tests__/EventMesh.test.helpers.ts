@@ -47,11 +47,14 @@ function teardownMockWebSocket(): void {
   }
 }
 
+const TEST_TRACE_ID_FACTORY = (): string => "test-trace-id";
+
 export {
   createTestMessage,
   createValidIncomingRawMessage,
   getEventMeshInternals,
   setupMockWebSocket,
   teardownMockWebSocket,
+  TEST_TRACE_ID_FACTORY,
 };
 export type { EventMeshTestAccess };

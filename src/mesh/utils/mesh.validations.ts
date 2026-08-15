@@ -12,7 +12,7 @@ const validateOverflowPolicy = (
 ): ValidationResponse => {
   if (
     overflowPolicy !== "dropOldest" &&
-    overflowPolicy !== "dropNewest" &&
+    overflowPolicy !== "replaceNewest" &&
     overflowPolicy !== "rejectIncoming"
   ) {
     return { isValid: false, errorMessage: INVALID_OVERFLOW_POLICY };

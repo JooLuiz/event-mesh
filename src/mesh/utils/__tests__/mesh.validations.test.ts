@@ -23,7 +23,7 @@ describe("validateEventMeshConfigs", () => {
     },
   );
 
-  it.each(["dropOldest", "dropNewest", "rejectIncoming"] as const)(
+  it.each(["dropOldest", "replaceNewest", "rejectIncoming"] as const)(
     "accepts valid pendingMessagesOverflowPolicy %s",
     (pendingMessagesOverflowPolicy) => {
       expect(
@@ -34,7 +34,7 @@ describe("validateEventMeshConfigs", () => {
 
   it("accepts valid deliverySchedulerConfig", () => {
     const result = validateEventMeshConfigs({
-      deliverySchedulerConfig: { localQueueOverflowPolicy: "dropNewest" },
+      deliverySchedulerConfig: { localQueueOverflowPolicy: "replaceNewest" },
     });
     expect(result.isValid).toBe(true);
   });

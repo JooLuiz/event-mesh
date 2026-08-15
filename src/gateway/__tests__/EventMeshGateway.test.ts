@@ -89,8 +89,75 @@ describe("EventMeshGateway", () => {
         payload: { text: "hello" },
         scope: "distributed",
         origin: "gateway",
+        traceId: expect.any(String),
       }),
     );
+    client.close();
+  });
+
+  it("preserves an explicit publish traceId", async () => {
+    const gatewayPort = allocateGatewayPort();
+    const gateway = EventMeshGateway.getInstance({ gatewayPort });
+    await gateway.start();
+
+    const clientMessage = jest.fn();
+    const client = await connectWebSocketClient(gatewayPort);
+
+    client.on("message", (rawData) => {
+      clientMessage(JSON.parse(rawData.toString()));
+    });
+
+    gateway.publish({
+      topic: "chat.room",
+      event: "messageSent",
+      payload: { text: "hello" },
+      traceId: "given-trace-id",
+    });
+
+    await waitForMicrotask();
+
+    expect(clientMessage).toHaveBeenCalledWith(
+      expect.objectContaining({
+        topic: "chat.room",
+        event: "messageSent",
+        traceId: "given-trace-id",
+      }),
+    );
+    client.close();
+  });
+
+  it("does not auto-assign traceId when assignMessageTraceId is false", async () => {
+    const gatewayPort = allocateGatewayPort();
+    const gateway = EventMeshGateway.getInstance({
+      gatewayPort,
+      assignMessageTraceId: false,
+    });
+    await gateway.start();
+
+    const clientMessage = jest.fn();
+    const client = await connectWebSocketClient(gatewayPort);
+
+    client.on("message", (rawData) => {
+      clientMessage(JSON.parse(rawData.toString()));
+    });
+
+    gateway.publish({
+      topic: "chat.room",
+      event: "messageSent",
+      payload: { text: "hello" },
+    });
+
+    await waitForMicrotask();
+
+    expect(clientMessage).toHaveBeenCalledTimes(1);
+    const deliveredMessage = clientMessage.mock.calls[0]?.[0] as {
+      topic: string;
+      event: string;
+      traceId?: string;
+    };
+    expect(deliveredMessage.topic).toBe("chat.room");
+    expect(deliveredMessage.event).toBe("messageSent");
+    expect(deliveredMessage.traceId).toBeUndefined();
     client.close();
   });
 

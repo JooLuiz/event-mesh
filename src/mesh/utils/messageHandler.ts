@@ -10,6 +10,7 @@ import type {
   EventMeshSubscribers,
 } from "../typings/meshTypes.js";
 import { INCOMING_MESSAGE_ERROR } from "../constants/mesh.constants.js";
+import { handleMessageTraceId } from "../../utils/traceIdHandler.js";
 
 const triggerMessageToSubscribers = (
   message: EventMeshMessage,
@@ -29,6 +30,8 @@ const handleIncomingMessage = (
   rawData: string | ArrayBuffer | Blob,
   subscribers: EventMeshSubscribers,
   deliveryScheduler: DeliveryScheduler,
+  assignMessageTraceId: boolean,
+  traceIdFactory: () => string,
 ): void => {
   if (!isValidString(rawData)) {
     console.error(DEFAULT_INVALID_MESSAGE_ERROR, rawData);
@@ -36,17 +39,27 @@ const handleIncomingMessage = (
   }
 
   try {
-    const validatedMessage = validateIncomingMessage(rawData);
+    const validatedMessageResp = validateIncomingMessage(rawData);
 
-    if (!validatedMessage.isValid || !validatedMessage.typedMessage) {
+    if (!validatedMessageResp.isValid || !validatedMessageResp.typedMessage) {
+      console.error(
+        INCOMING_MESSAGE_ERROR,
+        !validatedMessageResp.isValid
+          ? validatedMessageResp.errorMessage
+          : DEFAULT_INVALID_MESSAGE_ERROR,
+      );
       return;
     }
 
-    triggerMessageToSubscribers(
-      validatedMessage.typedMessage,
-      subscribers,
-      deliveryScheduler,
+    const { typedMessage: validatedMessage } = validatedMessageResp;
+
+    const typedMessage = handleMessageTraceId(
+      validatedMessage,
+      assignMessageTraceId,
+      traceIdFactory,
     );
+
+    triggerMessageToSubscribers(typedMessage, subscribers, deliveryScheduler);
   } catch (err) {
     console.error(INCOMING_MESSAGE_ERROR, err);
     return;

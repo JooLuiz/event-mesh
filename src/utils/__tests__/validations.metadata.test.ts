@@ -13,6 +13,7 @@ import {
   INVALID_SCOPE_MESSAGE,
   INVALID_TIMESTAMP,
   INVALID_TOPIC_WILDCARD_ON_PUBLISH_MESSAGE,
+  INVALID_TRACE_ID,
   MESH_ORIGIN,
 } from "../../constants/shared.constants.js";
 
@@ -59,6 +60,32 @@ describe("validateMessageMetadata", () => {
   it("accepts full valid metadata", () => {
     const result = validateMessageMetadata("gateway", false, 999);
     expect(result.isValid).toBe(true);
+  });
+
+  it("accepts a valid traceId as the fourth argument", () => {
+    const result = validateMessageMetadata(
+      "mesh",
+      false,
+      1000,
+      "client-trace-id",
+    );
+    expect(result.isValid).toBe(true);
+  });
+
+  it("rejects an empty traceId", () => {
+    const result = validateMessageMetadata("mesh", false, 1000, "");
+    expect(result.isValid).toBe(false);
+    if (!result.isValid) {
+      expect(result.errorMessage).toBe(INVALID_TRACE_ID);
+    }
+  });
+
+  it("rejects a non-string traceId", () => {
+    const result = validateMessageMetadata("mesh", false, 1000, 42);
+    expect(result.isValid).toBe(false);
+    if (!result.isValid) {
+      expect(result.errorMessage).toBe(INVALID_TRACE_ID);
+    }
   });
 });
 
@@ -244,6 +271,54 @@ describe("validateMessageFormat", () => {
     expect(result.isValid).toBe(false);
     if (!result.isValid) {
       expect(result.errorMessage).toBe(INVALID_TIMESTAMP);
+    }
+  });
+
+  it("omits traceId on the typed message when not provided", () => {
+    const result = validateMessageFormat(
+      "local",
+      "cart.item.added",
+      "itemAdded",
+      { sku: "123" },
+      MESH_ORIGIN,
+    );
+    expect(result.isValid).toBe(true);
+    if (result.isValid) {
+      expect(result.typedMessage.traceId).toBeUndefined();
+    }
+  });
+
+  it("preserves an explicit traceId on the typed message", () => {
+    const result = validateMessageFormat(
+      "local",
+      "cart.item.added",
+      "itemAdded",
+      { sku: "123" },
+      MESH_ORIGIN,
+      false,
+      1234,
+      "explicit-trace-id",
+    );
+    expect(result.isValid).toBe(true);
+    if (result.isValid) {
+      expect(result.typedMessage.traceId).toBe("explicit-trace-id");
+    }
+  });
+
+  it("rejects an invalid traceId", () => {
+    const result = validateMessageFormat(
+      "local",
+      "cart.item.added",
+      "itemAdded",
+      { sku: "123" },
+      MESH_ORIGIN,
+      false,
+      1234,
+      "",
+    );
+    expect(result.isValid).toBe(false);
+    if (!result.isValid) {
+      expect(result.errorMessage).toBe(INVALID_TRACE_ID);
     }
   });
 });

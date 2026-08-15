@@ -129,6 +129,7 @@ export class RabbitMqGatewayAdapter extends BaseGatewayBrokerAdapter {
       }
       if (this.connection) {
         await this.connection.close().catch(() => {});
+        this.connection = null;
       }
     } finally {
       this.isDisconnecting = false;
@@ -159,7 +160,7 @@ export class RabbitMqGatewayAdapter extends BaseGatewayBrokerAdapter {
         this.reconnectTimeout = null;
         void this.handleBrokerDisconnect();
       }
-    });
+    }, retryDelayMs);
   };
 
   // Protected Functions
@@ -269,7 +270,7 @@ export class RabbitMqGatewayAdapter extends BaseGatewayBrokerAdapter {
       this.options.outboundRoutingKeyFactory?.(envelope) ?? envelope.topic;
     const serializedEnvelope = JSON.stringify(envelope);
 
-    channel.publish(
+    const canContinue = channel.publish(
       this.options.exchangeName,
       routingKey,
       Buffer.from(serializedEnvelope, "utf-8"),
@@ -285,6 +286,21 @@ export class RabbitMqGatewayAdapter extends BaseGatewayBrokerAdapter {
         },
       },
     );
+
+    if (!canContinue) {
+      await new Promise<void>((resolve, reject) => {
+        const onDrain = () => {
+          channel.removeListener("error", onError);
+          resolve();
+        };
+        const onError = (error: Error) => {
+          channel.removeListener("drain", onDrain);
+          reject(error);
+        };
+        channel.once("drain", onDrain);
+        channel.once("error", onError);
+      });
+    }
   };
 
   protected disconnectBroker = async (): Promise<void> => {

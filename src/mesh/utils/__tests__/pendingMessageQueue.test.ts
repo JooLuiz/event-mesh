@@ -119,11 +119,11 @@ describe("PendingMessageQueue", () => {
     expect(onDropped).toHaveBeenCalledWith("second");
   });
 
-  it("drops newest item when overflow policy is dropNewest", () => {
+  it("drops newest item when overflow policy is replaceNewest", () => {
     const onDropped = jest.fn();
     const queue = new PendingMessageQueue<string>({
       maxSize: 2,
-      overflowPolicy: "dropNewest",
+      overflowPolicy: "replaceNewest",
       onDropped,
     });
 
@@ -136,11 +136,11 @@ describe("PendingMessageQueue", () => {
     expect(onDropped).toHaveBeenCalledWith("second");
   });
 
-  it("does not call onDropped for dropNewest when pop returns undefined", () => {
+  it("does not call onDropped for replaceNewest when pop returns undefined", () => {
     const onDropped = jest.fn();
     const queue = new PendingMessageQueue<string>({
       maxSize: 2,
-      overflowPolicy: "dropNewest",
+      overflowPolicy: "replaceNewest",
       onDropped,
     });
     type QueueInternals = { buffer: string[] };

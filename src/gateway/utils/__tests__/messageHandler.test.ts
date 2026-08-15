@@ -143,7 +143,7 @@ describe("gateway handleIncomingMessage", () => {
 
       expect(callback).toHaveBeenCalledWith(
         expect.objectContaining({
-          clientId: "client-a",
+          sourceClientId: "client-a",
           topic: "orders.created",
           event: "orderCreated",
           payload: { id: 1 },
@@ -280,6 +280,95 @@ describe("gateway handleIncomingMessage", () => {
         expect.stringContaining(
           "An error happened when processing a message in client client-a",
         ),
+      );
+    });
+  });
+
+  describe("traceId assignment", () => {
+    it("leaves traceId undefined for subscribers when assign is disabled", () => {
+      const subscribers = new Map();
+      const callback = jest.fn<GatewaySubscriberCallback>();
+      registerSubscriber(subscribers, "orders.created", "orderCreated", callback);
+
+      handleIncomingMessage(
+        createHandleIncomingMessageInput({
+          subscribers,
+          assignMessageTraceId: false,
+        }),
+      );
+
+      expect(callback).toHaveBeenCalledTimes(1);
+      const deliveredMessage = callback.mock.calls[0]?.[0];
+      expect(deliveredMessage).toEqual(
+        expect.objectContaining({
+          topic: "orders.created",
+        }),
+      );
+      expect(deliveredMessage?.traceId).toBeUndefined();
+    });
+
+    it("assigns a generated traceId to subscribers and rebroadcast when assign is enabled", () => {
+      const originSocket = createMockSocket();
+      const peerSocket = createMockSocket();
+      const connectedClients = new Map<string, WebSocket>([
+        ["client-a", originSocket],
+        ["client-b", peerSocket],
+      ]);
+      const subscribers = new Map();
+      const callback = jest.fn<GatewaySubscriberCallback>();
+      registerSubscriber(subscribers, "orders.created", "orderCreated", callback);
+
+      handleIncomingMessage(
+        createHandleIncomingMessageInput({
+          connectedClients,
+          subscribers,
+          peerRebroadcastPolicy: "always",
+          assignMessageTraceId: true,
+          traceIdFactory: () => "generated-gateway-trace",
+        }),
+      );
+
+      expect(callback).toHaveBeenCalledWith(
+        expect.objectContaining({
+          traceId: "generated-gateway-trace",
+        }),
+      );
+      expect(peerSocket.send).toHaveBeenCalledWith(
+        expect.stringContaining('"traceId":"generated-gateway-trace"'),
+      );
+    });
+
+    it("preserves an existing traceId on subscribers and rebroadcast", () => {
+      const originSocket = createMockSocket();
+      const peerSocket = createMockSocket();
+      const connectedClients = new Map<string, WebSocket>([
+        ["client-a", originSocket],
+        ["client-b", peerSocket],
+      ]);
+      const subscribers = new Map();
+      const callback = jest.fn<GatewaySubscriberCallback>();
+      registerSubscriber(subscribers, "orders.created", "orderCreated", callback);
+
+      handleIncomingMessage(
+        createHandleIncomingMessageInput({
+          connectedClients,
+          subscribers,
+          peerRebroadcastPolicy: "always",
+          assignMessageTraceId: true,
+          traceIdFactory: () => "generated-gateway-trace",
+          rawMessage: createValidGatewayRawMessage({
+            traceId: "existing-gateway-trace",
+          }),
+        }),
+      );
+
+      expect(callback).toHaveBeenCalledWith(
+        expect.objectContaining({
+          traceId: "existing-gateway-trace",
+        }),
+      );
+      expect(peerSocket.send).toHaveBeenCalledWith(
+        expect.stringContaining('"traceId":"existing-gateway-trace"'),
       );
     });
   });

@@ -75,6 +75,7 @@ export abstract class BaseGatewayBrokerAdapter implements GatewayBrokerAdapter {
       event: envelope.event,
       payload: envelope.payload,
       targetClientId: envelope.targetClientId,
+      traceId: envelope.traceId,
     });
   };
 

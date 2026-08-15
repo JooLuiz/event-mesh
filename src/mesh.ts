@@ -16,6 +16,17 @@ import type {
 let meshOptions: EventMeshConfig | undefined;
 let initialized = false;
 
+function resetMeshModuleState(): void {
+  initialized = false;
+}
+
+EventMesh.setOnInstanceDestroyed(resetMeshModuleState);
+
+function getMesh(): EventMesh {
+  initialized = true;
+  return EventMesh.getInstance(meshOptions);
+}
+
 function configureMesh(options: EventMeshConfig): void {
   if (initialized) {
     throw new Error(MESH_CONFIGURE_AFTER_INITIALIZATION);
@@ -25,15 +36,11 @@ function configureMesh(options: EventMeshConfig): void {
   meshOptions = options;
 }
 
-function getMesh(): EventMesh {
-  initialized = true;
-  return EventMesh.getInstance(meshOptions);
-}
-
 const mesh = new Proxy({} as EventMesh, {
   get(_target, prop: keyof EventMesh) {
     const instance = getMesh();
     const value = instance[prop];
+
     if (typeof value === "function") {
       return value.bind(instance);
     }
