@@ -42,6 +42,12 @@ const handleIncomingMessage = (
     const validatedMessageResp = validateIncomingMessage(rawData);
 
     if (!validatedMessageResp.isValid || !validatedMessageResp.typedMessage) {
+      console.error(
+        INCOMING_MESSAGE_ERROR,
+        !validatedMessageResp.isValid
+          ? validatedMessageResp.errorMessage
+          : DEFAULT_INVALID_MESSAGE_ERROR,
+      );
       return;
     }
 

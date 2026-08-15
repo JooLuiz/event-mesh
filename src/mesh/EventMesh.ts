@@ -34,11 +34,18 @@ import { handleMessageTraceId } from "../utils/traceIdHandler.js";
 class EventMesh {
   //This guarantees that we don't duplicate the EventMesh instance
   private static instance: EventMesh | null = null;
+  private static onInstanceDestroyed: (() => void) | null = null;
+
   public static getInstance(options?: EventMeshConfig): EventMesh {
     if (!EventMesh.instance) {
       EventMesh.instance = new EventMesh(options);
     }
+
     return EventMesh.instance;
+  }
+
+  public static setOnInstanceDestroyed(callback: (() => void) | null): void {
+    EventMesh.onInstanceDestroyed = callback;
   }
 
   //Config READONLY Variables
@@ -78,7 +85,7 @@ class EventMesh {
     this.assignMessageTraceId =
       options?.assignMessageTraceId ?? this.enableWebSocket;
     this.traceIdFactory =
-      options?.traceIdFactory ?? globalThis.crypto.randomUUID;
+      options?.traceIdFactory ?? (() => globalThis.crypto.randomUUID());
 
     if (!this.enableWebSocket) {
       this.webSocketClient = null;
@@ -120,12 +127,14 @@ class EventMesh {
       this.webSocketClient.close();
     }
 
+    this.deliveryScheduler.clear();
+    this.subscribers.clear();
+
     if (EventMesh.instance) {
       EventMesh.instance = null;
     }
 
-    this.deliveryScheduler.clear();
-    this.subscribers.clear();
+    EventMesh.onInstanceDestroyed?.();
   };
 
   public publish = (input: MeshPublishInput): void => {

@@ -27,6 +27,7 @@ import { handleMessageTraceId } from "../utils/traceIdHandler.js";
 class EventMeshGateway {
   //This guarantees that we don't duplicate the EventMeshGateway instance
   private static instance: EventMeshGateway | null = null;
+  private static onInstanceDestroyed: (() => void) | null = null;
   public static getInstance(
     options?: EventMeshGatewayConfig,
   ): EventMeshGateway {
@@ -34,6 +35,10 @@ class EventMeshGateway {
       EventMeshGateway.instance = new EventMeshGateway(options);
     }
     return EventMeshGateway.instance;
+  }
+
+  public static setOnInstanceDestroyed(callback: (() => void) | null): void {
+    EventMeshGateway.onInstanceDestroyed = callback;
   }
 
   //Private READONLY Variables
@@ -144,6 +149,8 @@ class EventMeshGateway {
         }
         resolve();
       });
+
+      EventMeshGateway.onInstanceDestroyed?.();
     });
   };
 

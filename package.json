@@ -31,7 +31,7 @@
     "build:gateway": "tsc -p tsconfig.gateway.core.json",
     "build:gateway:kafka": "tsc -p tsconfig.gateway.kafka.json",
     "build:gateway:rabbitmq": "tsc -p tsconfig.gateway.rabbitmq.json",
-    "dev": "tsc -b tsconfig.mesh.json tsconfig.gateway.json --watch",
+    "dev": "tsc -b tsconfig.mesh.json tsconfig.gateway.core.json --watch",
     "test": "node --experimental-vm-modules node_modules/jest/bin/jest.js",
     "test:watch": "node --experimental-vm-modules node_modules/jest/bin/jest.js --watch",
     "test:coverage": "node --experimental-vm-modules node_modules/jest/bin/jest.js --coverage"

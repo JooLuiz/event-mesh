@@ -59,7 +59,7 @@ class PendingMessageQueue<TQueueItem> {
 
         this.buffer.push(incomingItem);
         return true;
-      case "dropNewest":
+      case "replaceNewest":
         const newestItem = this.buffer.pop();
         if (newestItem !== undefined) {
           this.onDropped?.(newestItem);

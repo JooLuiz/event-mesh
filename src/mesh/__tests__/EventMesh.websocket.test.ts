@@ -157,7 +157,7 @@ describe("EventMesh websocket integration", () => {
       reconnectInitialDelayMs: 1000,
       reconnectMaxDelayMs: 10000,
       pendingMessagesMaxSize: 500,
-      pendingMessagesOverflowPolicy: "dropNewest",
+      pendingMessagesOverflowPolicy: "replaceNewest",
       onPendingMessageDropped,
       deliverySchedulerConfig: { maxIterationsPerTick: 100 },
       traceIdFactory: TEST_TRACE_ID_FACTORY,

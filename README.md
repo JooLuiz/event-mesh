@@ -18,14 +18,27 @@ npm install event-mesh
 
 There is no root `event-mesh` entrypoint. Import one of the package export paths:
 
-| Entrypoint                    | Main exports                                                    | Optional peer dependency         |
-| ----------------------------- | --------------------------------------------------------------- | -------------------------------- |
-| `event-mesh/mesh`             | default `mesh` proxy, `configureMesh`, `EventMesh`              | `ws` (when WebSocket is enabled) |
-| `event-mesh/gateway`          | default `gateway` proxy, `configureGateway`, `EventMeshGateway` | `ws`                             |
-| `event-mesh/gateway/rabbitmq` | `RabbitMqGatewayAdapter`                                        | `amqplib`                        |
-| `event-mesh/gateway/kafka`    | `KafkaGatewayAdapter`                                           | `kafkajs`                        |
+| Entrypoint                    | Main exports                                                    | Optional peer dependency |
+| ----------------------------- | --------------------------------------------------------------- | ------------------------ |
+| `event-mesh/mesh`             | default `mesh` proxy, `configureMesh`, `EventMesh`              | none                     |
+| `event-mesh/gateway`          | default `gateway` proxy, `configureGateway`, `EventMeshGateway` | `ws`                     |
+| `event-mesh/gateway/rabbitmq` | `RabbitMqGatewayAdapter`                                        | `amqplib`                |
+| `event-mesh/gateway/kafka`    | `KafkaGatewayAdapter`                                           | `kafkajs`                |
 
 Node only loads the modules you import at runtime.
+
+#### WebSocket runtimes (mesh vs gateway)
+
+The usual setup is **browser mesh + Node gateway**. They use different WebSocket implementations on purpose:
+
+| Side      | Role                 | What provides WebSocket                                     | Install `ws`?                                       |
+| --------- | -------------------- | ----------------------------------------------------------- | --------------------------------------------------- |
+| `mesh`    | WebSocket **client** | The runtime global `WebSocket` (browsers; Node 22+ has one) | **No** — mesh never imports `ws`                    |
+| `gateway` | WebSocket **server** | The `ws` package (`WebSocketServer`)                        | **Yes** — required peer when you import the gateway |
+
+Front-end apps that only import `event-mesh/mesh` do not need `ws`. Install `ws` in the Node process that runs `event-mesh/gateway`.
+
+If you run the mesh outside a browser (for example Node without a global `WebSocket`), either use a Node version that exposes global `WebSocket`, or polyfill `globalThis.WebSocket` yourself. The mesh client does not fall back to the `ws` package.
 
 ## Usage
 
@@ -100,7 +113,7 @@ mesh.close();
 | `gateway.stop()`            | gateway | Stops the server, clears connected clients and subscribers, and resets the singleton.          |
 | `mesh.close()`              | mesh    | Closes the WebSocket client (if any), clears subscribers/schedulers, and resets the singleton. |
 
-When `enableWebSocket` is `true`, the mesh connects to `` `${gatewayUrl}:${gatewayPort}` `` as soon as the singleton is created. Do not put a port inside `gatewayUrl` (for example prefer `ws://localhost` with `gatewayPort: 3002`, not `ws://localhost:3002`).
+When `enableWebSocket` is `true`, the mesh connects to `` `${gatewayUrl}:${gatewayPort}` `` as soon as the singleton is created, using the runtime global `WebSocket` constructor (not the `ws` npm package). Do not put a port inside `gatewayUrl` (for example prefer `ws://localhost` with `gatewayPort: 3002`, not `ws://localhost:3002`).
 
 ## Technical Information
 
@@ -295,24 +308,24 @@ Both `mesh` and `gateway` can be configured before first use. All properties are
 
 Mesh accepts the following properties when being configured:
 
-| Properties                                         | Type                                                   | Default Value             | Mandatory | Comments                                                                                                                                |
-| -------------------------------------------------- | ------------------------------------------------------ | ------------------------- | --------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| `gatewayUrl`                                       | string                                                 | `"ws://localhost"`        | false     | Host URL used with `gatewayPort` as `` `${gatewayUrl}:${gatewayPort}` `` when WebSocket is enabled. Do not include a port in this value |
-| `gatewayPort`                                      | number                                                 | `3002`                    | false     | Gateway port appended to `gatewayUrl` when WebSocket is enabled                                                                         |
-| `enableWebSocket`                                  | boolean                                                | `true`                    | false     | Enables the WebSocket client used to exchange distributed messages with the gateway                                                     |
-| `reconnectInitialDelayMs`                          | number                                                 | `500`                     | false     | Initial reconnect delay (ms) after a WebSocket disconnection; base for exponential backoff                                              |
-| `reconnectMaxDelayMs`                              | number                                                 | `5000`                    | false     | Maximum reconnect delay (ms) during WebSocket reconnect backoff                                                                         |
-| `pendingMessagesMaxSize`                           | number                                                 | `2000`                    | false     | Max size of the outbound pending-message queue while disconnected (WebSocket only)                                                      |
-| `pendingMessagesOverflowPolicy`                    | `"dropOldest"` \| `"dropNewest"` \| `"rejectIncoming"` | `"dropOldest"`            | false     | Behavior when the pending-message queue is full                                                                                         |
-| `onPendingMessageDropped`                          | `(droppedMessage: EventMeshMessage) => void`           | `undefined`               | false     | Callback when a pending WebSocket message is dropped due to overflow                                                                    |
-| `deliveryMode`                                     | `"synchronous"` \| `"sequential"` \| `"perTopic"`      | `"synchronous"`           | false     | Local subscriber delivery: immediate sync, sequential queue, or per-topic round-robin                                                   |
-| `deliverySchedulerConfig`                          | `DeliverySchedulerConfig`                              | `undefined`               | false     | Extra options for `sequential` / `perTopic` (ignored by `synchronous`)                                                                  |
-| `deliverySchedulerConfig.maxIterationsPerTick`     | number                                                 | `500`                     | false     | Max deliveries processed per event-loop tick before yielding                                                                            |
-| `deliverySchedulerConfig.localQueueMaxSize`        | number                                                 | `2000`                    | false     | Max size of the local delivery queue                                                                                                    |
-| `deliverySchedulerConfig.localQueueOverflowPolicy` | `"dropOldest"` \| `"dropNewest"` \| `"rejectIncoming"` | `"dropOldest"`            | false     | Behavior when the local delivery queue is full                                                                                          |
-| `deliverySchedulerConfig.onLocalMessageDropped`    | `(droppedMessage: EventMeshMessage) => void`           | `undefined`               | false     | Callback when a local queued delivery is dropped due to overflow                                                                        |
-| `assignMessageTraceId`                             | boolean                                                | same as `enableWebSocket` | false     | When `true`, assigns a `traceId` to messages that do not already have one                                                               |
-| `traceIdFactory`                                   | `() => string`                                         | `crypto.randomUUID`       | false     | Factory used to generate `traceId` values when assignment is enabled                                                                    |
+| Properties                                         | Type                                                      | Default Value             | Mandatory | Comments                                                                                                                                            |
+| -------------------------------------------------- | --------------------------------------------------------- | ------------------------- | --------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `gatewayUrl`                                       | string                                                    | `"ws://localhost"`        | false     | Host URL used with `gatewayPort` as `` `${gatewayUrl}:${gatewayPort}` `` when WebSocket is enabled. Do not include a port in this value             |
+| `gatewayPort`                                      | number                                                    | `3002`                    | false     | Gateway port appended to `gatewayUrl` when WebSocket is enabled                                                                                     |
+| `enableWebSocket`                                  | boolean                                                   | `true`                    | false     | Enables the mesh WebSocket **client** (global `WebSocket`) used to exchange distributed messages with the gateway. Does not require installing `ws` |
+| `reconnectInitialDelayMs`                          | number                                                    | `500`                     | false     | Initial reconnect delay (ms) after a WebSocket disconnection; base for exponential backoff                                                          |
+| `reconnectMaxDelayMs`                              | number                                                    | `5000`                    | false     | Maximum reconnect delay (ms) during WebSocket reconnect backoff                                                                                     |
+| `pendingMessagesMaxSize`                           | number                                                    | `2000`                    | false     | Max size of the outbound pending-message queue while disconnected (WebSocket only)                                                                  |
+| `pendingMessagesOverflowPolicy`                    | `"dropOldest"` \| `"replaceNewest"` \| `"rejectIncoming"` | `"dropOldest"`            | false     | Behavior when the pending-message queue is full                                                                                                     |
+| `onPendingMessageDropped`                          | `(droppedMessage: EventMeshMessage) => void`              | `undefined`               | false     | Callback when a pending WebSocket message is dropped due to overflow                                                                                |
+| `deliveryMode`                                     | `"synchronous"` \| `"sequential"` \| `"perTopic"`         | `"synchronous"`           | false     | Local subscriber delivery: immediate sync, sequential queue, or per-topic round-robin                                                               |
+| `deliverySchedulerConfig`                          | `DeliverySchedulerConfig`                                 | `undefined`               | false     | Extra options for `sequential` / `perTopic` (ignored by `synchronous`)                                                                              |
+| `deliverySchedulerConfig.maxIterationsPerTick`     | number                                                    | `500`                     | false     | Max deliveries processed per event-loop tick before yielding                                                                                        |
+| `deliverySchedulerConfig.localQueueMaxSize`        | number                                                    | `2000`                    | false     | Max size of the local delivery queue                                                                                                                |
+| `deliverySchedulerConfig.localQueueOverflowPolicy` | `"dropOldest"` \| `"replaceNewest"` \| `"rejectIncoming"` | `"dropOldest"`            | false     | Behavior when the local delivery queue is full                                                                                                      |
+| `deliverySchedulerConfig.onLocalMessageDropped`    | `(droppedMessage: EventMeshMessage) => void`              | `undefined`               | false     | Callback when a local queued delivery is dropped due to overflow                                                                                    |
+| `assignMessageTraceId`                             | boolean                                                   | same as `enableWebSocket` | false     | When `true`, assigns a `traceId` to messages that do not already have one                                                                           |
+| `traceIdFactory`                                   | `() => string`                                            | `crypto.randomUUID`       | false     | Factory used to generate `traceId` values when assignment is enabled                                                                                |
 
 Mesh being configured example:
 

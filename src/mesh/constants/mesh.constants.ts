@@ -28,6 +28,6 @@ export const SUBSCRIBER_CALLBACK_ERROR =
 export const MESH_CONFIGURE_AFTER_INITIALIZATION =
   "EventMesh already initialized. Call configureMesh() before the first use.";
 export const INVALID_OVERFLOW_POLICY =
-  "The Overflow Policy must be either 'dropOldest', 'dropNewest' or 'rejectIncoming'.";
+  "The Overflow Policy must be either 'dropOldest', 'replaceNewest' or 'rejectIncoming'.";
 export const INVALID_DELIVERY_MODE =
   "The Delivery Mode must be either 'synchronous', 'sequential' or 'perTopic'.";

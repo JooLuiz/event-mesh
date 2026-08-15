@@ -48,7 +48,7 @@ export interface PendingDeliveryMessage<
 
 export type QueueOverflowPolicy =
   | "dropOldest"
-  | "dropNewest"
+  | "replaceNewest"
   | "rejectIncoming";
 
 export interface MeshPublishInput extends BasePublishInput {
