@@ -4,6 +4,7 @@ import type {
   EventMeshConfig,
   EventMeshSubscribers,
   MeshPublishInput,
+  WhenConnectedOptions,
 } from "./typings/meshTypes.js";
 import { MESH_ORIGIN } from "../constants/shared.constants.js";
 import type { EventMeshMessage } from "../typing/types.js";
@@ -27,6 +28,7 @@ import {
   DEFAULT_QUEUE_OVERFLOW_POLICY,
   DEFAULT_RECONNECT_INITIAL_DELAY_MS,
   DEFAULT_RECONNECT_MAX_DELAY_MS,
+  REQUIRED_WHENCONNECTED_CONFIG,
 } from "./constants/mesh.constants.js";
 import { validateEventMeshConfigs } from "./utils/mesh.validations.js";
 import { handleMessageTraceId } from "../utils/traceIdHandler.js";
@@ -186,6 +188,14 @@ class EventMesh {
     }
 
     return registerSubscriber(this.subscribers, topic, event, callback);
+  };
+
+  public whenConnected = (options?: WhenConnectedOptions): Promise<void> => {
+    if (!this.enableWebSocket || !this.webSocketClient) {
+      return Promise.reject(new Error(REQUIRED_WHENCONNECTED_CONFIG));
+    }
+
+    return this.webSocketClient.whenConnected(options);
   };
 }
 

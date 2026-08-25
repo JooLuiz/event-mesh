@@ -12,6 +12,7 @@ import { PORT_ALREADY_IN_USE } from "../constants/gateway.constants.js";
 import {
   allocateGatewayPort,
   connectWebSocketClient,
+  createValidDistributedRawMessage,
   resetGatewaySingleton,
   waitForMicrotask,
 } from "./EventMeshGateway.test.helpers.js";
@@ -127,6 +128,110 @@ describe("EventMeshGateway websocket integration", () => {
         error: expect.any(Error),
       }),
     );
+    client.close();
+  });
+
+  it("sends a reply only to the client that sent the request and preserves its traceId", async () => {
+    const gatewayPort = allocateGatewayPort();
+    const gateway = EventMeshGateway.getInstance({
+      gatewayPort,
+      assignMessageTraceId: false,
+    });
+    await gateway.start();
+
+    const firstClient = await connectWebSocketClient(gatewayPort);
+    const secondClient = await connectWebSocketClient(gatewayPort);
+    const firstClientMessages: Record<string, unknown>[] = [];
+    const secondClientMessages: Record<string, unknown>[] = [];
+
+    firstClient.on("message", (rawMessage) => {
+      firstClientMessages.push(
+        JSON.parse(rawMessage.toString()) as Record<string, unknown>,
+      );
+    });
+    secondClient.on("message", (rawMessage) => {
+      secondClientMessages.push(
+        JSON.parse(rawMessage.toString()) as Record<string, unknown>,
+      );
+    });
+
+    gateway.subscribe("exports", "requested", (incomingMessage) => {
+      gateway.reply(incomingMessage, {
+        topic: "exports",
+        event: "completed",
+        payload: { requestId: "exp-123", status: "completed" },
+      });
+    });
+
+    firstClient.send(
+      createValidDistributedRawMessage({
+        topic: "exports",
+        event: "requested",
+        payload: { requestId: "exp-123" },
+        traceId: "request-trace",
+      }),
+    );
+    await waitForMicrotask(100);
+
+    expect(firstClientMessages).toHaveLength(1);
+    expect(firstClientMessages[0]).toEqual(
+      expect.objectContaining({
+        topic: "exports",
+        event: "completed",
+        payload: { requestId: "exp-123", status: "completed" },
+        origin: "gateway",
+        traceId: "request-trace",
+      }),
+    );
+    expect(secondClientMessages).toHaveLength(0);
+
+    firstClient.close();
+    secondClient.close();
+  });
+
+  it("uses an explicit reply traceId instead of inheriting the request traceId", async () => {
+    const gatewayPort = allocateGatewayPort();
+    const gateway = EventMeshGateway.getInstance({
+      gatewayPort,
+      assignMessageTraceId: false,
+    });
+    await gateway.start();
+
+    const client = await connectWebSocketClient(gatewayPort);
+    const receivedMessages: Record<string, unknown>[] = [];
+
+    client.on("message", (rawMessage) => {
+      receivedMessages.push(
+        JSON.parse(rawMessage.toString()) as Record<string, unknown>,
+      );
+    });
+
+    gateway.subscribe("exports", "requested", (incomingMessage) => {
+      gateway.reply(incomingMessage, {
+        topic: "exports",
+        event: "completed",
+        payload: { requestId: "exp-123", status: "completed" },
+        traceId: "reply-trace",
+      });
+    });
+
+    client.send(
+      createValidDistributedRawMessage({
+        topic: "exports",
+        event: "requested",
+        payload: { requestId: "exp-123" },
+        traceId: "request-trace",
+      }),
+    );
+    await waitForMicrotask(100);
+
+    expect(receivedMessages).toHaveLength(1);
+    expect(receivedMessages[0]).toEqual(
+      expect.objectContaining({
+        traceId: "reply-trace",
+      }),
+    );
+
     client.close();
   });
 

@@ -3,7 +3,9 @@ import { EventMeshGateway } from "./gateway/EventMeshGateway.js";
 import type {
   EventMeshGatewayConfig,
   GatewayIncomingMessage,
+  GatewayIncomingMessageWithClientId,
   GatewayPublishInput,
+  GatewayReplyInput,
   GatewaySubscriberCallback,
 } from "./gateway/typings/gatewayTypes.js";
 import { validateEventGatewayConfigs } from "./gateway/utils/gateway.validations.js";
@@ -47,6 +49,8 @@ export type {
   GatewayPublishInput,
   GatewaySubscriberCallback,
   GatewayIncomingMessage,
+  GatewayIncomingMessageWithClientId,
+  GatewayReplyInput,
 };
 export default gateway;
 export { EventMeshGateway, configureGateway };

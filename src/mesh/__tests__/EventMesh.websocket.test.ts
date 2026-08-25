@@ -7,7 +7,10 @@ import {
   jest,
 } from "@jest/globals";
 import { EventMesh } from "../EventMesh.js";
-import { MESH_WEBSOCKET_CLIENT_NOT_INITIALIZED } from "../../mesh/constants/mesh.constants.js";
+import {
+  MESH_WEBSOCKET_CLIENT_NOT_INITIALIZED,
+  REQUIRED_WHENCONNECTED_CONFIG,
+} from "../../mesh/constants/mesh.constants.js";
 import {
   getCreatedWebSocketCount,
   getLatestWebSocket,
@@ -118,6 +121,47 @@ describe("EventMesh websocket integration", () => {
     mesh.close();
 
     expect(getLatestWebSocket().close).toHaveBeenCalled();
+  });
+
+  it("resolves whenConnected when the mesh WebSocket opens", async () => {
+    const mesh = EventMesh.getInstance({
+      enableWebSocket: true,
+      traceIdFactory: TEST_TRACE_ID_FACTORY,
+    });
+    const connectionPromise = mesh.whenConnected();
+
+    openWebSocket(getLatestWebSocket());
+
+    await expect(connectionPromise).resolves.toBeUndefined();
+  });
+
+  it("rejects whenConnected when WebSocket support is disabled", async () => {
+    const mesh = EventMesh.getInstance({ enableWebSocket: false });
+
+    await expect(mesh.whenConnected()).rejects.toThrow(
+      REQUIRED_WHENCONNECTED_CONFIG,
+    );
+  });
+
+  it("forwards whenConnected timeout options to the WebSocket client", async () => {
+    const mesh = EventMesh.getInstance({
+      enableWebSocket: true,
+      traceIdFactory: TEST_TRACE_ID_FACTORY,
+    });
+    const internals = getEventMeshInternals(mesh);
+    const webSocketClient = internals.webSocketClient;
+
+    if (!webSocketClient) {
+      throw new Error("Expected the WebSocket client to be initialized");
+    }
+
+    const whenConnectedSpy = jest
+      .spyOn(webSocketClient, "whenConnected")
+      .mockResolvedValue(undefined);
+
+    await mesh.whenConnected({ timeoutMs: 123 });
+
+    expect(whenConnectedSpy).toHaveBeenCalledWith({ timeoutMs: 123 });
   });
 
   it("throws MESH_WEBSOCKET_CLIENT_NOT_INITIALIZED when publishing distributed with null client", () => {

@@ -31,3 +31,13 @@ export const INVALID_OVERFLOW_POLICY =
   "The Overflow Policy must be either 'dropOldest', 'replaceNewest' or 'rejectIncoming'.";
 export const INVALID_DELIVERY_MODE =
   "The Delivery Mode must be either 'synchronous', 'sequential' or 'perTopic'.";
+export const INVALID_WHENCONNECTED_TIMEOUT =
+  "whenConnected timeoutMs must be a positive finite number.";
+export const SOCKET_ALREADY_CLOSED =
+  "Event Mesh WebSocket client has been closed.";
+export const MESH_DID_NOT_CONNECT = (timeoutMs: number) =>
+  `Event Mesh did not connect within ${timeoutMs}ms.`;
+export const SOCKET_CLOSED_BEFORE_CONNECTING =
+  "Event Mesh WebSocket client was closed before connecting.";
+export const REQUIRED_WHENCONNECTED_CONFIG =
+  "whenConnected requires enableWebSocket to be true.";

@@ -55,3 +55,7 @@ export interface MeshPublishInput extends BasePublishInput {
   scope?: EventMeshScope;
   broadcastToPeers?: boolean;
 }
+
+export interface WhenConnectedOptions {
+  timeoutMs?: number;
+}

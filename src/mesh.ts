@@ -4,6 +4,7 @@ import type {
   EventMeshCallback,
   EventMeshConfig,
   MeshPublishInput,
+  WhenConnectedOptions,
 } from "./mesh/typings/meshTypes.js";
 import { validateEventMeshConfigs } from "./mesh/utils/mesh.validations.js";
 import type {
@@ -56,6 +57,7 @@ export type {
   EventMeshCallback,
   MeshPublishInput,
   MessageOrigin,
+  WhenConnectedOptions,
 };
 export default mesh;
 export { EventMesh, configureMesh };
