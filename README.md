@@ -105,15 +105,31 @@ mesh.close();
 
 ### Lifecycle
 
-| API                         | Side    | Behavior                                                                                       |
-| --------------------------- | ------- | ---------------------------------------------------------------------------------------------- |
-| `configureMesh(options)`    | mesh    | Stores options for the next singleton init. Must run before first `mesh` use.                  |
-| `configureGateway(options)` | gateway | Stores options for the next singleton init. Must run before first `gateway` use.               |
-| `gateway.start()`           | gateway | Starts the WebSocket server on `gatewayPort`.                                                  |
-| `gateway.stop()`            | gateway | Stops the server, clears connected clients and subscribers, and resets the singleton.          |
-| `mesh.close()`              | mesh    | Closes the WebSocket client (if any), clears subscribers/schedulers, and resets the singleton. |
+| API                              | Side    | Behavior                                                                                                                         |
+| -------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `configureMesh(options)`         | mesh    | Stores options for the next singleton init. Must run before first `mesh` use.                                                    |
+| `configureGateway(options)`      | gateway | Stores options for the next singleton init. Must run before first `gateway` use.                                                 |
+| `gateway.start()`                | gateway | Starts the WebSocket server on `gatewayPort`.                                                                                    |
+| `gateway.stop()`                 | gateway | Stops the server, clears connected clients and subscribers, and resets the singleton.                                            |
+| `mesh.whenConnected(options?)`   | mesh    | Resolves when the mesh WebSocket reaches `OPEN`; rejects on timeout or manual close. Requires `enableWebSocket: true`.           |
+| `mesh.close()`                   | mesh    | Closes the WebSocket client (if any), clears subscribers/schedulers, and resets the singleton.                                   |
 
 When `enableWebSocket` is `true`, the mesh connects to `` `${gatewayUrl}:${gatewayPort}` `` as soon as the singleton is created, using the runtime global `WebSocket` constructor (not the `ws` npm package). Do not put a port inside `gatewayUrl` (for example prefer `ws://localhost` with `gatewayPort: 3002`, not `ws://localhost:3002`).
+
+`mesh.whenConnected()` accepts an optional `{ timeoutMs }` object. `timeoutMs` defaults to `5000` and must be a positive finite number. Await it before starting an operation that expects a mesh reply so the initial WebSocket handshake cannot race the request. It does not guarantee delivery after a later disconnect; keep an HTTP status or recovery path for durable workflows.
+
+```javascript
+mesh.subscribe("exports", "completed", handleExportCompleted);
+
+await mesh.whenConnected({ timeoutMs: 5000 });
+
+mesh.publish({
+  topic: "exports",
+  event: "requested",
+  payload: { requestId: "exp-123" },
+  scope: "distributed",
+});
+```
 
 ## Technical Information
 
@@ -229,6 +245,27 @@ gateway.publish({
 ```
 
 **Warning:** when publishing, wildcards are forbidden in topics (`#` and `*`) and `*` is forbidden in events.
+
+##### Gateway replies
+
+Use `gateway.reply(incomingMessage, reply)` inside a gateway subscriber to send a response only to the WebSocket client that sent the incoming message. `reply` uses the same shape as `gateway.publish` (`GatewayPublishInput`) without `targetClientId`; this type is exported as `GatewayReplyInput`.
+
+The gateway assigns `incomingMessage.sourceClientId` from the trusted server-side WebSocket connection. Frontend code must not send a client ID or attempt to choose the reply target. Replies inherit `incomingMessage.traceId` unless `reply.traceId` is explicitly set. If the originating client disconnects before the reply is published, the reply silently no-ops, matching targeted `gateway.publish` behavior.
+
+```javascript
+gateway.subscribe("exports", "requested", async (incomingMessage) => {
+  const exportJob = await createExport(incomingMessage.payload);
+
+  gateway.reply(incomingMessage, {
+    topic: "exports",
+    event: "completed",
+    payload: {
+      requestId: exportJob.requestId,
+      status: "completed",
+    },
+  });
+});
+```
 
 #### Subscribers
 

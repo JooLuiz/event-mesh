@@ -2,7 +2,9 @@ import { WebSocket, WebSocketServer, type RawData } from "ws";
 import { randomUUID } from "node:crypto";
 import type {
   EventMeshGatewayConfig,
+  GatewayIncomingMessageWithClientId,
   GatewayPublishInput,
+  GatewayReplyInput,
   GatewaySubscriberCallback,
   GatewaySubscriberErrorContext,
   PeerRebroadcastPolicy,
@@ -209,6 +211,17 @@ class EventMeshGateway {
     }
 
     return registerSubscriber(this.subscribers, topic, event, callback);
+  };
+
+  public reply = (
+    incomingMessage: GatewayIncomingMessageWithClientId,
+    reply: GatewayReplyInput,
+  ): void => {
+    this.publish({
+      ...reply,
+      traceId: reply.traceId ?? incomingMessage.traceId,
+      targetClientId: incomingMessage.sourceClientId,
+    });
   };
 }
 

@@ -10,6 +10,12 @@ import { PendingMessageQueue } from "../pendingMessageQueue.js";
 import { MeshWebSocketClient } from "../meshWebSocketClient.js";
 import type { EventMeshMessage } from "../../../typing/types.js";
 import {
+  INVALID_WHENCONNECTED_TIMEOUT,
+  MESH_DID_NOT_CONNECT,
+  SOCKET_ALREADY_CLOSED,
+  SOCKET_CLOSED_BEFORE_CONNECTING,
+} from "../../constants/mesh.constants.js";
+import {
   createClientOptions,
   createTestMessage,
   getCreatedWebSocketCount,
@@ -278,6 +284,129 @@ describe("MeshWebSocketClient", () => {
     (client as unknown as ClientInternals).handleOpen();
 
     expect(getLatestWebSocket().send).not.toHaveBeenCalled();
+  });
+
+  it("resolves whenConnected immediately when the websocket is already open", async () => {
+    const client = new MeshWebSocketClient(createClientOptions());
+
+    client.connect();
+    openWebSocket(getLatestWebSocket());
+
+    await expect(client.whenConnected()).resolves.toBeUndefined();
+  });
+
+  it("keeps whenConnected pending while connecting and resolves it when the socket opens", async () => {
+    const client = new MeshWebSocketClient(createClientOptions());
+    const connectionStates: string[] = [];
+
+    const connectionPromise = client
+      .whenConnected()
+      .then(() => {
+        connectionStates.push("resolved");
+      })
+      .catch(() => {
+        connectionStates.push("rejected");
+      });
+
+    await Promise.resolve();
+    expect(connectionStates).toEqual([]);
+
+    openWebSocket(getLatestWebSocket());
+    await connectionPromise;
+
+    expect(connectionStates).toEqual(["resolved"]);
+  });
+
+  it("resolves all pending whenConnected calls when the socket opens", async () => {
+    const client = new MeshWebSocketClient(createClientOptions());
+    const firstWait = client.whenConnected();
+    const secondWait = client.whenConnected();
+
+    openWebSocket(getLatestWebSocket());
+
+    await expect(firstWait).resolves.toBeUndefined();
+    await expect(secondWait).resolves.toBeUndefined();
+  });
+
+  it("rejects whenConnected after the configured timeout", async () => {
+    jest.useFakeTimers();
+    const client = new MeshWebSocketClient(createClientOptions());
+    const timeoutMs = 25;
+    const connectionPromise = client.whenConnected({ timeoutMs });
+    const rejectionAssertion = expect(connectionPromise).rejects.toThrow(
+      MESH_DID_NOT_CONNECT(timeoutMs),
+    );
+
+    jest.advanceTimersByTime(timeoutMs);
+
+    await rejectionAssertion;
+  });
+
+  it.each([
+    { timeoutMs: 0 },
+    { timeoutMs: -1 },
+    { timeoutMs: Number.POSITIVE_INFINITY },
+    { timeoutMs: Number.NaN },
+  ])(
+    "throws synchronously when timeoutMs is invalid ($timeoutMs)",
+    ({ timeoutMs }) => {
+      const client = new MeshWebSocketClient(createClientOptions());
+
+      expect(() => client.whenConnected({ timeoutMs })).toThrow(
+        INVALID_WHENCONNECTED_TIMEOUT,
+      );
+    },
+  );
+
+  it("rejects a pending whenConnected call when the client is closed manually", async () => {
+    const client = new MeshWebSocketClient(createClientOptions());
+    const connectionPromise = client.whenConnected();
+    const rejectionAssertion = expect(connectionPromise).rejects.toThrow(
+      SOCKET_CLOSED_BEFORE_CONNECTING,
+    );
+
+    client.close();
+
+    await rejectionAssertion;
+  });
+
+  it("rejects whenConnected when the client was already closed", async () => {
+    const client = new MeshWebSocketClient(createClientOptions());
+
+    client.close();
+
+    await expect(client.whenConnected()).rejects.toThrow(SOCKET_ALREADY_CLOSED);
+  });
+
+  it("keeps a pending whenConnected call alive across a transient disconnect and resolves after reconnect", async () => {
+    jest.useFakeTimers();
+    const client = new MeshWebSocketClient(createClientOptions());
+    const connectionPromise = client.whenConnected({ timeoutMs: 1_000 });
+
+    getLatestWebSocket().onclose?.();
+    jest.advanceTimersByTime(100);
+    openWebSocket(getLatestWebSocket());
+
+    await expect(connectionPromise).resolves.toBeUndefined();
+  });
+
+  it("does not resolve a timed-out whenConnected call when the socket opens later", async () => {
+    jest.useFakeTimers();
+    const client = new MeshWebSocketClient(createClientOptions());
+    const timeoutMs = 25;
+    const connectionPromise = client.whenConnected({ timeoutMs });
+    const rejectionAssertion = expect(connectionPromise).rejects.toThrow(
+      MESH_DID_NOT_CONNECT(timeoutMs),
+    );
+
+    jest.advanceTimersByTime(timeoutMs);
+    await rejectionAssertion;
+
+    openWebSocket(getLatestWebSocket());
+
+    await expect(connectionPromise).rejects.toThrow(
+      MESH_DID_NOT_CONNECT(timeoutMs),
+    );
   });
 
   it("stops flushing pending messages when dequeue returns undefined", async () => {

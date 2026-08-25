@@ -1,6 +1,18 @@
 import type { EventMeshMessage } from "../../typing/types.js";
 import { PendingMessageQueue } from "./pendingMessageQueue.js";
+import type { WhenConnectedOptions } from "../typings/meshTypes.js";
+import {
+  INVALID_WHENCONNECTED_TIMEOUT,
+  MESH_DID_NOT_CONNECT,
+  SOCKET_ALREADY_CLOSED,
+  SOCKET_CLOSED_BEFORE_CONNECTING,
+} from "../constants/mesh.constants.js";
 
+interface ConnectionWaiter {
+  resolve: () => void;
+  reject: (error: Error) => void;
+  timeoutId: ReturnType<typeof setTimeout>;
+}
 interface MeshWebSocketClientOptions {
   gatewayUrl: string;
   gatewayPort: number;
@@ -17,6 +29,7 @@ class MeshWebSocketClient {
   private readonly reconnectMaxDelayMs: number;
   private readonly pendingMessages: PendingMessageQueue<EventMeshMessage>;
   private readonly onMessage: (rawData: string | ArrayBuffer | Blob) => void;
+  private readonly connectionWaiters = new Set<ConnectionWaiter>();
 
   private websocket: WebSocket | null = null;
   private closedManually = false;
@@ -73,14 +86,18 @@ class MeshWebSocketClient {
 
   public close = (): void => {
     this.closedManually = true;
+    this.rejectConnectionWaiters(new Error(SOCKET_CLOSED_BEFORE_CONNECTING));
+
     if (this.reconnectTimer) {
       clearTimeout(this.reconnectTimer);
       this.reconnectTimer = null;
     }
+
     if (this.websocket) {
       this.websocket!.close();
       this.websocket = null;
     }
+
     this.pendingMessages.clear();
   };
 
@@ -92,9 +109,43 @@ class MeshWebSocketClient {
     return this.websocket?.readyState === WebSocket.CONNECTING;
   };
 
+  public whenConnected = (options?: WhenConnectedOptions): Promise<void> => {
+    const timeoutMs = options?.timeoutMs ?? 5_000;
+    if (!Number.isFinite(timeoutMs) || timeoutMs <= 0) {
+      throw new Error(INVALID_WHENCONNECTED_TIMEOUT);
+    }
+
+    if (this.closedManually) {
+      return Promise.reject(new Error(SOCKET_ALREADY_CLOSED));
+    }
+
+    if (this.isOpen()) {
+      return Promise.resolve();
+    }
+
+    return new Promise((resolve, reject) => {
+      const waiter: ConnectionWaiter = {
+        resolve,
+        reject,
+        timeoutId: setTimeout(() => {
+          this.connectionWaiters.delete(waiter);
+          reject(new Error(MESH_DID_NOT_CONNECT(timeoutMs)));
+        }, timeoutMs),
+      };
+
+      this.connectionWaiters.add(waiter);
+      this.connect();
+
+      if (this.isOpen()) {
+        this.resolveConnectionWaiter(waiter);
+      }
+    });
+  };
+
   private handleOpen = (): void => {
     this.reconnectAttempt = 0;
     this.flushPendingMessages();
+    this.resolveConnectionWaiters();
   };
 
   private handleMessage = (messageEvent: MessageEvent): void => {
@@ -140,6 +191,26 @@ class MeshWebSocketClient {
       if (!pendingMessage) break;
       this.websocket!.send(JSON.stringify(pendingMessage));
     }
+  };
+
+  private resolveConnectionWaiter = (waiter: ConnectionWaiter): void => {
+    clearTimeout(waiter.timeoutId);
+    this.connectionWaiters.delete(waiter);
+    waiter.resolve();
+  };
+
+  private resolveConnectionWaiters = (): void => {
+    this.connectionWaiters.forEach((waiter) => {
+      this.resolveConnectionWaiter(waiter);
+    });
+  };
+
+  private rejectConnectionWaiters = (error: Error): void => {
+    this.connectionWaiters.forEach((waiter) => {
+      clearTimeout(waiter.timeoutId);
+      waiter.reject(error);
+    });
+    this.connectionWaiters.clear();
   };
 }
 

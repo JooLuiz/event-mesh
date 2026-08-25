@@ -36,6 +36,8 @@ export interface GatewayPublishInput extends BasePublishInput {
   targetClientId?: string;
 }
 
+export type GatewayReplyInput = Omit<GatewayPublishInput, "targetClientId">;
+
 export interface HandleIncomingMessageInput {
   sourceClientId: string;
   clientSocket: WebSocket;
