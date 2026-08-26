@@ -110,6 +110,7 @@ class EventMesh {
       reconnectMaxDelayMs:
         options?.reconnectMaxDelayMs ?? DEFAULT_RECONNECT_MAX_DELAY_MS,
       pendingMessages,
+      getConnectionTicket: options?.getConnectionTicket,
       onMessage: (rawData) =>
         handleIncomingMessage(
           rawData,

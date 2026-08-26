@@ -47,6 +47,71 @@ describe("MeshWebSocketClient", () => {
     expect(getLatestWebSocket().url).toBe("ws://localhost:3002");
   });
 
+  it("adds a URL-encoded ticket from the connection ticket provider", async () => {
+    const getConnectionTicket = jest.fn(async () => "ticket with spaces&symbols");
+    const client = new MeshWebSocketClient({
+      ...createClientOptions(),
+      getConnectionTicket,
+    });
+
+    client.connect();
+    await Promise.resolve();
+
+    expect(getConnectionTicket).toHaveBeenCalledTimes(1);
+    expect(getLatestWebSocket().url).toBe(
+      "ws://localhost:3002/?ticket=ticket+with+spaces%26symbols",
+    );
+  });
+
+  it("gets a fresh ticket when reconnecting after an unexpected close", async () => {
+    jest.useFakeTimers();
+    const getConnectionTicket = jest
+      .fn<() => Promise<string>>()
+      .mockResolvedValueOnce("first-ticket")
+      .mockResolvedValueOnce("second-ticket");
+    const client = new MeshWebSocketClient({
+      ...createClientOptions(),
+      getConnectionTicket,
+    });
+
+    client.connect();
+    await Promise.resolve();
+    openWebSocket(getLatestWebSocket());
+    getLatestWebSocket().onclose?.();
+    jest.advanceTimersByTime(100);
+    await Promise.resolve();
+
+    expect(getConnectionTicket).toHaveBeenCalledTimes(2);
+    expect(getLatestWebSocket().url).toBe(
+      "ws://localhost:3002/?ticket=second-ticket",
+    );
+  });
+
+  it("retries when the ticket provider rejects without opening a socket", async () => {
+    jest.useFakeTimers();
+    const getConnectionTicket = jest
+      .fn<() => Promise<string>>()
+      .mockRejectedValueOnce(new Error("ticket endpoint unavailable"))
+      .mockResolvedValueOnce("recovered-ticket");
+    const client = new MeshWebSocketClient({
+      ...createClientOptions(),
+      getConnectionTicket,
+    });
+
+    client.connect();
+    await Promise.resolve();
+    await Promise.resolve();
+
+    expect(getCreatedWebSocketCount()).toBe(0);
+
+    jest.advanceTimersByTime(100);
+    await Promise.resolve();
+
+    expect(getLatestWebSocket().url).toBe(
+      "ws://localhost:3002/?ticket=recovered-ticket",
+    );
+  });
+
   it("connect returns early when a websocket instance already exists", () => {
     const client = new MeshWebSocketClient(createClientOptions());
 

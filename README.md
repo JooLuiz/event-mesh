@@ -131,6 +131,64 @@ mesh.publish({
 });
 ```
 
+### Securing gateway connections and messages
+
+Gateway authentication happens during the WebSocket HTTP upgrade, before the gateway assigns a `clientId` or accepts any messages. Mesh can obtain a fresh short-lived connection ticket for every initial connection and reconnect; the gateway validates that ticket (or a cookie/header) and stores the returned credential against the server-side connection.
+
+```javascript
+import mesh, { configureMesh } from "event-mesh/mesh";
+import gateway, { configureGateway } from "event-mesh/gateway";
+
+configureMesh({
+  enableWebSocket: true,
+  gatewayUrl: "wss://gateway.example.com",
+  gatewayPort: 443,
+  getConnectionTicket: async () => {
+    const response = await fetch("/api/mesh-ticket", {
+      credentials: "include",
+    });
+
+    return await response.text();
+  },
+});
+
+configureGateway({
+  gatewayPort: 443,
+  authenticateConnection: async ({ url }) => {
+    const ticket = url.searchParams.get("ticket");
+    if (!ticket) return null;
+
+    return await validateAndConsumeTicket(ticket);
+    // Example credential: { userId: "user-123", roles: ["customer"] }
+  },
+  authorizeMessage: ({ credential, message }) => {
+    if (!credential) return false;
+    if (
+      message.topic === "admin" &&
+      (!Array.isArray(credential.roles) ||
+        !credential.roles.includes("admin"))
+    ) {
+      return false;
+    }
+
+    return true;
+  },
+});
+
+gateway.subscribe("exports", "requested", async (message) => {
+  const userId = message.credential?.userId;
+  await createExportForUser(userId, message.payload);
+});
+```
+
+`authenticateConnection` must return a plain object credential to accept a client. Returning `null`, returning an invalid value, or throwing rejects the upgrade with HTTP `401`. `authorizeMessage` runs after message validation and trace ID assignment, but before peer rebroadcast and gateway subscribers. Returning `false` blocks both paths and reports an error through `onMessageError`.
+
+Authentication is opt-in: without `authenticateConnection`, clients are accepted and gateway subscriber messages have `credential: null`. Mesh tickets alone do not secure the gateway; they must be paired with server-side validation.
+
+Use `wss://` in production. Query tickets can appear in browser history, access logs, proxies, and monitoring, so they must be short-lived, scoped, single-use, and redacted from logs. Prefer secure HttpOnly cookies where your deployment permits them. Never put credentials or user identity in an event payload, and do not forward gateway credentials in broker envelopes.
+
+The gateway is a transport pipe and does not queue or sequence client events. Because authorization may be asynchronous, messages can complete gateway processing out of arrival order. Downstream services should own ordering, idempotency, retries, and state transitions.
+
 ## Technical Information
 
 ### Message Format
@@ -166,7 +224,7 @@ Example mesh / wire message:
 Message shapes differ by path:
 
 1. **Mesh / peer rebroadcast / `gateway.publish` to clients:** full `EventMeshMessage`, including `scope` (gateway-originated publishes use `scope: "distributed"`).
-2. **Gateway subscribers:** `scope` is omitted; `sourceClientId` is added for messages that arrived from a WebSocket client / `traceId` are optional when present.
+2. **Gateway subscribers:** `scope` is omitted; `sourceClientId` is added for messages that arrived from a WebSocket client; `credential` is the server-derived authenticated connection credential (or `null` when authentication is disabled); `traceId` is optional when present.
 3. **Broker adapter envelopes:** `scope` is omitted; `bridgeSource` is added; `sourceClientId` / `targetClientId`.
 
 Peer rebroadcast excludes the originating client.
@@ -363,6 +421,7 @@ Mesh accepts the following properties when being configured:
 | `deliverySchedulerConfig.onLocalMessageDropped`    | `(droppedMessage: EventMeshMessage) => void`              | `undefined`               | false     | Callback when a local queued delivery is dropped due to overflow                                                                                    |
 | `assignMessageTraceId`                             | boolean                                                   | same as `enableWebSocket` | false     | When `true`, assigns a `traceId` to messages that do not already have one                                                                           |
 | `traceIdFactory`                                   | `() => string`                                            | `crypto.randomUUID`       | false     | Factory used to generate `traceId` values when assignment is enabled                                                                                |
+| `getConnectionTicket`                               | `() => string \| Promise<string>`                         | `undefined`               | false     | Called before each initial/reconnect WebSocket attempt; a non-empty result is URL-encoded as the `ticket` query parameter                            |
 
 Mesh being configured example:
 
@@ -411,6 +470,8 @@ Gateway accepts the following properties when being configured:
 | `onClientDisconnect`    | `(clientId: string) => void`                       | `undefined`                  | false     | Callback when a WebSocket client disconnects                                                                          |
 | `onMessageError`        | `(clientId: string, error: unknown) => void`       | `undefined`                  | false     | Callback when processing an incoming client message fails                                                             |
 | `onSubscriberError`     | `(context: GatewaySubscriberErrorContext) => void` | `undefined`                  | false     | Callback when a gateway subscriber throws or rejects                                                                  |
+| `authenticateConnection` | `AuthenticateConnection`                           | `undefined`                  | false     | Validates the HTTP upgrade request and returns a credential object to accept the client; a null/invalid/throwing result rejects with HTTP 401       |
+| `authorizeMessage`     | `AuthorizeMessage`                                  | `undefined`                  | false     | Runs after inbound message validation and before rebroadcast/subscribers; `false` blocks delivery and reports through `onMessageError`              |
 
 `GatewaySubscriberErrorContext` shape:
 

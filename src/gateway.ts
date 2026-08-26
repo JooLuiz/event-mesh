@@ -1,7 +1,11 @@
 import { GATEWAY_CONFIGURE_AFTER_INITIALIZATION } from "./gateway/constants/gateway.constants.js";
 import { EventMeshGateway } from "./gateway/EventMeshGateway.js";
 import type {
+  AuthenticateConnection,
+  AuthorizeMessage,
   EventMeshGatewayConfig,
+  GatewayConnectionContext,
+  GatewayCredential,
   GatewayIncomingMessage,
   GatewayIncomingMessageWithClientId,
   GatewayPublishInput,
@@ -51,6 +55,10 @@ export type {
   GatewayIncomingMessage,
   GatewayIncomingMessageWithClientId,
   GatewayReplyInput,
+  GatewayCredential,
+  GatewayConnectionContext,
+  AuthenticateConnection,
+  AuthorizeMessage,
 };
 export default gateway;
 export { EventMeshGateway, configureGateway };

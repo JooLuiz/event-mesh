@@ -13,6 +13,7 @@ import {
   allocateGatewayPort,
   connectWebSocketClient,
   createValidDistributedRawMessage,
+  getRejectedWebSocketStatus,
   resetGatewaySingleton,
   waitForMicrotask,
 } from "./EventMeshGateway.test.helpers.js";
@@ -24,6 +25,107 @@ describe("EventMeshGateway websocket integration", () => {
 
   afterEach(async () => {
     await resetGatewaySingleton();
+  });
+
+  it(
+    "authenticates the upgrade and delivers its credential to subscribers",
+    async () => {
+      const gatewayPort = allocateGatewayPort();
+      const credential = { userId: "user-1", roles: ["customer"] };
+      const authenticateConnection = jest.fn(({ url }) => {
+        expect(url.searchParams.get("ticket")).toBe("one-time-ticket");
+        return credential;
+      });
+      const subscriber = jest.fn();
+      const gateway = EventMeshGateway.getInstance({
+        gatewayPort,
+        authenticateConnection,
+      });
+      gateway.subscribe("orders.created", "orderCreated", subscriber);
+      await gateway.start();
+
+      const client = await connectWebSocketClient(
+        gatewayPort,
+        "/?ticket=one-time-ticket",
+      );
+      client.send(createValidDistributedRawMessage());
+      await waitForMicrotask();
+
+      expect(authenticateConnection).toHaveBeenCalledTimes(1);
+      expect(subscriber).toHaveBeenCalledWith(
+        expect.objectContaining({ credential }),
+      );
+      client.close();
+    },
+    10_000,
+  );
+
+  it("rejects unauthenticated upgrades before clients connect", async () => {
+    const gatewayPort = allocateGatewayPort();
+    const onClientConnect = jest.fn();
+    const gateway = EventMeshGateway.getInstance({
+      gatewayPort,
+      onClientConnect,
+      authenticateConnection: () => null,
+    });
+    await gateway.start();
+
+    await expect(
+      getRejectedWebSocketStatus(gatewayPort, "/?ticket=invalid"),
+    ).resolves.toBe(401);
+    expect(onClientConnect).not.toHaveBeenCalled();
+  });
+
+  it("rejects an upgrade when authentication returns an invalid credential", async () => {
+    const gatewayPort = allocateGatewayPort();
+    const gateway = EventMeshGateway.getInstance({
+      gatewayPort,
+      authenticateConnection: () =>
+        [] as unknown as Record<string, unknown>,
+    });
+    await gateway.start();
+
+    await expect(getRejectedWebSocketStatus(gatewayPort)).resolves.toBe(401);
+  });
+
+  it("rejects an upgrade when the authenticator throws", async () => {
+    const gatewayPort = allocateGatewayPort();
+    const gateway = EventMeshGateway.getInstance({
+      gatewayPort,
+      authenticateConnection: async () => {
+        throw new Error("ticket validation failed");
+      },
+    });
+    await gateway.start();
+
+    await expect(getRejectedWebSocketStatus(gatewayPort)).resolves.toBe(401);
+  });
+
+  it("blocks unauthorized messages before peer rebroadcast and subscribers", async () => {
+    const gatewayPort = allocateGatewayPort();
+    const authorizeMessage = jest.fn(() => false);
+    const subscriber = jest.fn();
+    const gateway = EventMeshGateway.getInstance({
+      gatewayPort,
+      peerRebroadcastPolicy: "always",
+      authorizeMessage,
+    });
+    gateway.subscribe("orders.created", "orderCreated", subscriber);
+    await gateway.start();
+
+    const sourceClient = await connectWebSocketClient(gatewayPort);
+    const peerClient = await connectWebSocketClient(gatewayPort);
+    const peerMessage = jest.fn();
+    peerClient.on("message", peerMessage);
+
+    sourceClient.send(createValidDistributedRawMessage());
+    await waitForMicrotask();
+
+    expect(authorizeMessage).toHaveBeenCalledTimes(1);
+    expect(subscriber).not.toHaveBeenCalled();
+    expect(peerMessage).not.toHaveBeenCalled();
+    sourceClient.close();
+    peerClient.close();
   });
 
   it("invokes onClientConnect and onClientDisconnect callbacks", async () => {
@@ -266,6 +368,7 @@ describe("EventMeshGateway websocket mocks", () => {
   afterEach(async () => {
     jest.restoreAllMocks();
     jest.unstable_unmockModule("ws");
+    jest.unstable_unmockModule("node:http");
     await resetGatewaySingleton();
   });
 
@@ -275,16 +378,21 @@ describe("EventMeshGateway websocket mocks", () => {
 
     class MockWebSocket {}
 
-    jest.unstable_mockModule("ws", () => ({
-      default: MockWebSocket,
-      WebSocket: MockWebSocket,
-      WebSocketServer: class MockWebSocketServer {
+    jest.unstable_mockModule("node:http", () => ({
+      createServer: () => ({
         once(event: string, handler: (error: Error) => void) {
           if (event === "error") {
             queueMicrotask(() => handler(genericError));
           }
-        }
-      },
+        },
+        on: jest.fn(),
+        listen: jest.fn(),
+      }),
+    }));
+    jest.unstable_mockModule("ws", () => ({
+      default: MockWebSocket,
+      WebSocket: MockWebSocket,
+      WebSocketServer: class MockWebSocketServer {},
     }));
 
     const { EventMeshGateway: GatewayClass } =
@@ -301,16 +409,22 @@ describe("EventMeshGateway websocket mocks", () => {
       close = jest.fn();
     }
 
-    jest.unstable_mockModule("ws", () => ({
-      default: MockWebSocket,
-      WebSocket: MockWebSocket,
-      WebSocketServer: class MockWebSocketServer {
+    jest.unstable_mockModule("node:http", () => ({
+      createServer: () => ({
         once(event: string, handler: () => void) {
           if (event === "listening") {
             queueMicrotask(handler);
           }
-        }
-        on() {}
+        },
+        on: jest.fn(),
+        listen: jest.fn(),
+        close: jest.fn(),
+      }),
+    }));
+    jest.unstable_mockModule("ws", () => ({
+      default: MockWebSocket,
+      WebSocket: MockWebSocket,
+      WebSocketServer: class MockWebSocketServer {
         close(callback: (error: Error) => void) {
           callback(closeError);
         }
