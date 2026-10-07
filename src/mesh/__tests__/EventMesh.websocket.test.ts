@@ -56,6 +56,22 @@ describe("EventMesh websocket integration", () => {
     expect(getLatestWebSocket().url).toBe("ws://custom-host:4000");
   });
 
+  it("forwards getConnectionTicket to the WebSocket client", async () => {
+    const getConnectionTicket = jest.fn(async () => "mesh-ticket");
+
+    EventMesh.getInstance({
+      enableWebSocket: true,
+      getConnectionTicket,
+      traceIdFactory: TEST_TRACE_ID_FACTORY,
+    });
+    await Promise.resolve();
+
+    expect(getConnectionTicket).toHaveBeenCalledTimes(1);
+    expect(getLatestWebSocket().url).toBe(
+      "ws://localhost:3002/?ticket=mesh-ticket",
+    );
+  });
+
   it("publish with distributed scope sends message through WebSocket when socket is open", () => {
     const mesh = EventMesh.getInstance({
       enableWebSocket: true,

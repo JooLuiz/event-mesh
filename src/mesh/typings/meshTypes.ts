@@ -15,6 +15,7 @@ export interface EventMeshConfig extends EventMeshBaseConfig {
   deliveryMode?: DeliveryMode;
   deliverySchedulerConfig?: DeliverySchedulerConfig;
   pendingMessagesOverflowPolicy?: QueueOverflowPolicy;
+  getConnectionTicket?: () => string | Promise<string>;
 }
 
 export type EventMeshCallback = (message: EventMeshMessage) => void;

@@ -10,6 +10,7 @@ import WebSocket from "ws";
 import { GATEWAY_SUBSCRIBER_ERROR } from "../../constants/gateway.constants.js";
 import { registerSubscriber } from "../../../utils/registerSubscriber.js";
 import type {
+  GatewayClientConnection,
   GatewaySubscriberCallback,
   HandleIncomingMessageInput,
 } from "../../typings/gatewayTypes.js";
@@ -35,9 +36,9 @@ describe("gateway handleIncomingMessage", () => {
     it("rebroadcasts to peers when policy is always", () => {
       const originSocket = createMockSocket();
       const peerSocket = createMockSocket();
-      const connectedClients = new Map<string, WebSocket>([
-        ["client-a", originSocket],
-        ["client-b", peerSocket],
+      const connectedClients = new Map<string, GatewayClientConnection>([
+        ["client-a", { socket: originSocket, credential: null }],
+        ["client-b", { socket: peerSocket, credential: null }],
       ]);
 
       handleIncomingMessage({
@@ -52,9 +53,9 @@ describe("gateway handleIncomingMessage", () => {
     it("does not rebroadcast when policy is never", () => {
       const originSocket = createMockSocket();
       const peerSocket = createMockSocket();
-      const connectedClients = new Map<string, WebSocket>([
-        ["client-a", originSocket],
-        ["client-b", peerSocket],
+      const connectedClients = new Map<string, GatewayClientConnection>([
+        ["client-a", { socket: originSocket, credential: null }],
+        ["client-b", { socket: peerSocket, credential: null }],
       ]);
 
       handleIncomingMessage(
@@ -71,9 +72,9 @@ describe("gateway handleIncomingMessage", () => {
     it("rebroadcasts per message only when broadcastToPeers is true", () => {
       const originSocket = createMockSocket();
       const peerSocket = createMockSocket();
-      const connectedClients = new Map<string, WebSocket>([
-        ["client-a", originSocket],
-        ["client-b", peerSocket],
+      const connectedClients = new Map<string, GatewayClientConnection>([
+        ["client-a", { socket: originSocket, credential: null }],
+        ["client-b", { socket: peerSocket, credential: null }],
       ]);
 
       handleIncomingMessage(
@@ -102,9 +103,9 @@ describe("gateway handleIncomingMessage", () => {
     it("skips non-open peers during rebroadcast", () => {
       const originSocket = createMockSocket();
       const closedPeerSocket = createMockSocket(WebSocket.CLOSED);
-      const connectedClients = new Map<string, WebSocket>([
-        ["client-a", originSocket],
-        ["client-b", closedPeerSocket],
+      const connectedClients = new Map<string, GatewayClientConnection>([
+        ["client-a", { socket: originSocket, credential: null }],
+        ["client-b", { socket: closedPeerSocket, credential: null }],
       ]);
 
       handleIncomingMessage(
@@ -115,6 +116,104 @@ describe("gateway handleIncomingMessage", () => {
       );
 
       expect(closedPeerSocket.send).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("message authorization", () => {
+    it("authorizes an event before rebroadcasting and delivering its credential to subscribers", async () => {
+      const originSocket = createMockSocket();
+      const peerSocket = createMockSocket();
+      const credential = { userId: "user-1", role: "customer" };
+      const connectedClients = new Map<string, GatewayClientConnection>([
+        ["client-a", { socket: originSocket, credential }],
+        ["client-b", { socket: peerSocket, credential: null }],
+      ]);
+      const authorizeMessage = jest.fn(async () => true);
+      const subscriber = jest.fn<GatewaySubscriberCallback>();
+      const subscribers = new Map();
+      registerSubscriber(subscribers, "orders.created", "orderCreated", subscriber);
+
+      await handleIncomingMessage(
+        createHandleIncomingMessageInput({
+          credential,
+          connectedClients,
+          subscribers,
+          peerRebroadcastPolicy: "always",
+          authorizeMessage,
+        }),
+      );
+
+      expect(authorizeMessage).toHaveBeenCalledWith(
+        expect.objectContaining({
+          clientId: "client-a",
+          credential,
+          message: expect.objectContaining({
+            topic: "orders.created",
+            event: "orderCreated",
+          }),
+        }),
+      );
+      expect(peerSocket.send).toHaveBeenCalledTimes(1);
+      expect(subscriber).toHaveBeenCalledWith(
+        expect.objectContaining({ credential }),
+      );
+    });
+
+    it("blocks rebroadcast and subscriber delivery when authorization denies an event", async () => {
+      const peerSocket = createMockSocket();
+      const connectedClients = new Map<string, GatewayClientConnection>([
+        ["client-a", { socket: createMockSocket(), credential: null }],
+        ["client-b", { socket: peerSocket, credential: null }],
+      ]);
+      const subscriber = jest.fn<GatewaySubscriberCallback>();
+      const subscribers = new Map();
+      const handleMessageError = jest.fn();
+      registerSubscriber(subscribers, "orders.created", "orderCreated", subscriber);
+
+      await handleIncomingMessage(
+        createHandleIncomingMessageInput({
+          connectedClients,
+          subscribers,
+          handleMessageError,
+          peerRebroadcastPolicy: "always",
+          authorizeMessage: () => false,
+        }),
+      );
+
+      expect(peerSocket.send).not.toHaveBeenCalled();
+      expect(subscriber).not.toHaveBeenCalled();
+      expect(handleMessageError).toHaveBeenCalledWith(
+        new Error("Unauthorized event publication."),
+      );
+    });
+
+    it("reports authorization callback failures without delivering the event", async () => {
+      const authorizationError = new Error("authorization service unavailable");
+      const peerSocket = createMockSocket();
+      const connectedClients = new Map<string, GatewayClientConnection>([
+        ["client-a", { socket: createMockSocket(), credential: null }],
+        ["client-b", { socket: peerSocket, credential: null }],
+      ]);
+      const subscriber = jest.fn<GatewaySubscriberCallback>();
+      const subscribers = new Map();
+      const handleMessageError = jest.fn();
+      registerSubscriber(subscribers, "orders.created", "orderCreated", subscriber);
+
+      await handleIncomingMessage(
+        createHandleIncomingMessageInput({
+          connectedClients,
+          subscribers,
+          handleMessageError,
+          peerRebroadcastPolicy: "always",
+          authorizeMessage: async () => {
+            throw authorizationError;
+          },
+        }),
+      );
+
+      expect(peerSocket.send).not.toHaveBeenCalled();
+      expect(subscriber).not.toHaveBeenCalled();
+      expect(handleMessageError).toHaveBeenCalledWith(authorizationError);
     });
   });
 
@@ -310,9 +409,9 @@ describe("gateway handleIncomingMessage", () => {
     it("assigns a generated traceId to subscribers and rebroadcast when assign is enabled", () => {
       const originSocket = createMockSocket();
       const peerSocket = createMockSocket();
-      const connectedClients = new Map<string, WebSocket>([
-        ["client-a", originSocket],
-        ["client-b", peerSocket],
+      const connectedClients = new Map<string, GatewayClientConnection>([
+        ["client-a", { socket: originSocket, credential: null }],
+        ["client-b", { socket: peerSocket, credential: null }],
       ]);
       const subscribers = new Map();
       const callback = jest.fn<GatewaySubscriberCallback>();
@@ -341,9 +440,9 @@ describe("gateway handleIncomingMessage", () => {
     it("preserves an existing traceId on subscribers and rebroadcast", () => {
       const originSocket = createMockSocket();
       const peerSocket = createMockSocket();
-      const connectedClients = new Map<string, WebSocket>([
-        ["client-a", originSocket],
-        ["client-b", peerSocket],
+      const connectedClients = new Map<string, GatewayClientConnection>([
+        ["client-a", { socket: originSocket, credential: null }],
+        ["client-b", { socket: peerSocket, credential: null }],
       ]);
       const subscribers = new Map();
       const callback = jest.fn<GatewaySubscriberCallback>();

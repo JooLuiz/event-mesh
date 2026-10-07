@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, jest } from "@jest/globals
 import WebSocket from "ws";
 import { EventMeshGateway } from "../EventMeshGateway.js";
 import { INVALID_TOPIC_MESSAGE } from "../../constants/shared.constants.js";
+import type { GatewayClientConnection } from "../typings/gatewayTypes.js";
 import {
   EVENT_GATEWAY_ALREADY_STARTED,
   INVALID_PEER_REBROADCAST_POLICY,
@@ -15,7 +16,7 @@ import {
 } from "./EventMeshGateway.test.helpers.js";
 
 interface EventMeshGatewayInternals {
-  connectedClients: Map<string, WebSocket>;
+  connectedClients: Map<string, GatewayClientConnection>;
 }
 
 function getGatewayInternals(gateway: EventMeshGateway): EventMeshGatewayInternals {
@@ -240,7 +241,10 @@ describe("EventMeshGateway", () => {
       send: jest.fn(),
       close: jest.fn(),
     } as unknown as WebSocket;
-    internals.connectedClients.set("closed-client", closedSocket);
+    internals.connectedClients.set("closed-client", {
+      socket: closedSocket,
+      credential: null,
+    });
 
     gateway.publish({
       topic: "chat.room",
@@ -265,7 +269,10 @@ describe("EventMeshGateway", () => {
       send: jest.fn(),
       close: jest.fn(),
     } as unknown as WebSocket;
-    internals.connectedClients.set("closed-client", closedSocket);
+    internals.connectedClients.set("closed-client", {
+      socket: closedSocket,
+      credential: null,
+    });
 
     gateway.publish({
       topic: "chat.room",

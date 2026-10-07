@@ -35,8 +35,11 @@ function createValidDistributedRawMessage(
   return JSON.stringify(message);
 }
 
-async function connectWebSocketClient(port: number): Promise<WebSocket> {
-  const client = new WebSocket(`ws://localhost:${port}`);
+async function connectWebSocketClient(
+  port: number,
+  requestPath = "/",
+): Promise<WebSocket> {
+  const client = new WebSocket(`ws://localhost:${port}${requestPath}`);
 
   await new Promise<void>((resolve, reject) => {
     client.once("open", resolve);
@@ -44,6 +47,25 @@ async function connectWebSocketClient(port: number): Promise<WebSocket> {
   });
 
   return client;
+}
+
+async function getRejectedWebSocketStatus(
+  port: number,
+  requestPath = "/",
+): Promise<number | undefined> {
+  const client = new WebSocket(`ws://localhost:${port}${requestPath}`);
+
+  return await new Promise<number | undefined>((resolve, reject) => {
+    client.once("unexpected-response", (_request, response) => {
+      response.resume();
+      resolve(response.statusCode);
+    });
+    client.once("open", () => {
+      client.close();
+      reject(new Error("Expected the WebSocket upgrade to be rejected"));
+    });
+    client.once("error", reject);
+  });
 }
 
 function waitForMicrotask(milliseconds = 50): Promise<void> {
@@ -54,6 +76,7 @@ export {
   allocateGatewayPort,
   connectWebSocketClient,
   createValidDistributedRawMessage,
+  getRejectedWebSocketStatus,
   resetGatewaySingleton,
   waitForMicrotask,
 };

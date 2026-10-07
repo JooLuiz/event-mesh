@@ -1,9 +1,9 @@
-import type { WebSocket } from "ws";
 import type {
   EventMeshMessage,
   GenericSubscribers,
 } from "../../typing/types.js";
 import type {
+  GatewayClientConnection,
   GatewayIncomingMessageWithClientId,
   GatewaySubscriberCallback,
   GatewaySubscriberErrorContext,
@@ -27,6 +27,7 @@ const reportMessageError = (
     handleMessageError(error);
     return;
   }
+
   console.error(ERROR_IN_GATEWAY_MESSAGE(clientId, error));
 };
 
@@ -59,14 +60,15 @@ const shouldRebroadcastToOtherClients = (
 
 const rebroadcastToOtherClients = (
   originClientId: string,
-  connectedClients: Map<string, WebSocket>,
+  connectedClients: Map<string, GatewayClientConnection>,
   eventMeshMessage: EventMeshMessage,
 ): void => {
   const serializedMessage = JSON.stringify(eventMeshMessage);
-  connectedClients.forEach((peerSocket, peerId) => {
+  connectedClients.forEach((connectedClient, peerId) => {
     if (peerId === originClientId) return;
-    if (peerSocket.readyState !== peerSocket.OPEN) return;
-    peerSocket.send(serializedMessage);
+    if (connectedClient.socket.readyState !== connectedClient.socket.OPEN)
+      return;
+    connectedClient.socket.send(serializedMessage);
   });
 };
 
@@ -106,16 +108,18 @@ const notifyGatewaySubscribers = (
   });
 };
 
-export const handleIncomingMessage = (
+export const handleIncomingMessage = async (
   input: HandleIncomingMessageInput,
-): void => {
+): Promise<void> => {
   let stringedMessage;
+
   try {
     stringedMessage = input.rawMessage.toString();
   } catch (error) {
     reportMessageError(input.handleMessageError, input.sourceClientId, error);
     return;
   }
+
   const validationResp = validateIncomingMessage(stringedMessage);
 
   if (!validationResp.isValid) {
@@ -134,6 +138,33 @@ export const handleIncomingMessage = (
     input.assignMessageTraceId,
     input.traceIdFactory,
   );
+
+  if (input.authorizeMessage) {
+    let isAuthorized = false;
+    try {
+      isAuthorized = await input.authorizeMessage({
+        clientId: input.sourceClientId,
+        credential: input.credential,
+        message: typedMessage,
+      });
+    } catch (authorizationError) {
+      reportMessageError(
+        input.handleMessageError,
+        input.sourceClientId,
+        authorizationError,
+      );
+      return;
+    }
+
+    if (!isAuthorized) {
+      reportMessageError(
+        input.handleMessageError,
+        input.sourceClientId,
+        new Error("Unauthorized event publication."),
+      );
+      return;
+    }
+  }
 
   const shouldRebroadcast = shouldRebroadcastToOtherClients(
     input.peerRebroadcastPolicy,
@@ -162,6 +193,7 @@ export const handleIncomingMessage = (
     input.subscribers,
     {
       sourceClientId: input.sourceClientId,
+      credential: input.credential,
       topic,
       event,
       payload,

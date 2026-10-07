@@ -1,4 +1,4 @@
-import { WebSocket, type RawData } from "ws";
+import type { WebSocket, RawData } from "ws";
 import type {
   BasePublishInput,
   EventMeshBaseConfig,
@@ -15,6 +15,8 @@ export interface EventMeshGatewayConfig extends EventMeshBaseConfig {
   onMessageError?: (clientId: string, error: unknown) => void;
   onSubscriberError?: (context: GatewaySubscriberErrorContext) => void;
   peerRebroadcastPolicy?: PeerRebroadcastPolicy;
+  authenticateConnection?: AuthenticateConnection;
+  authorizeMessage?: AuthorizeMessage;
 }
 
 export interface GatewaySubscriberErrorContext {
@@ -27,7 +29,9 @@ export interface GatewaySubscriberErrorContext {
 export type GatewayIncomingMessage = Omit<EventMeshMessage, "scope">;
 export type GatewayIncomingMessageWithClientId = GatewayIncomingMessage & {
   sourceClientId: string;
+  credential: GatewayCredential | null;
 };
+
 export type GatewaySubscriberCallback = (
   message: GatewayIncomingMessageWithClientId,
 ) => void | Promise<void>;
@@ -40,9 +44,10 @@ export type GatewayReplyInput = Omit<GatewayPublishInput, "targetClientId">;
 
 export interface HandleIncomingMessageInput {
   sourceClientId: string;
+  credential: GatewayCredential | null;
   clientSocket: WebSocket;
   rawMessage: RawData;
-  connectedClients: Map<string, WebSocket>;
+  connectedClients: Map<string, GatewayClientConnection>;
   subscribers: GenericSubscribers<GatewaySubscriberCallback>;
   handleMessageError: (error: unknown) => void;
   handleSubscriberError: (
@@ -51,6 +56,7 @@ export interface HandleIncomingMessageInput {
   peerRebroadcastPolicy: PeerRebroadcastPolicy;
   assignMessageTraceId: boolean;
   traceIdFactory: () => string;
+  authorizeMessage?: AuthorizeMessage;
 }
 
 export type AdapterErrorPhase =
@@ -96,4 +102,32 @@ export interface BrokerMessageEnvelope {
   targetClientId?: string;
   bridgeSource: string;
   traceId?: string;
+}
+
+export type GatewayCredential = Readonly<Record<string, unknown>>;
+
+export interface GatewayConnectionContext {
+  url: URL;
+  origin?: string;
+  remoteAddress?: string;
+  headers: Readonly<Record<string, string | string[] | undefined>>;
+}
+
+export interface GatewayAuthorizationContext {
+  clientId: string;
+  credential: GatewayCredential | null;
+  message: GatewayIncomingMessage;
+}
+
+export type AuthenticateConnection = (
+  context: GatewayConnectionContext,
+) => GatewayCredential | null | Promise<GatewayCredential | null>;
+
+export type AuthorizeMessage = (
+  context: GatewayAuthorizationContext,
+) => boolean | Promise<boolean>;
+
+export interface GatewayClientConnection {
+  socket: WebSocket;
+  credential: GatewayCredential | null;
 }

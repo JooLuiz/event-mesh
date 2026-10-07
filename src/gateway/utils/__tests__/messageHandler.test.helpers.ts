@@ -2,6 +2,7 @@ import { jest } from "@jest/globals";
 import WebSocket from "ws";
 import type { EventMeshMessage } from "../../../typing/types.js";
 import type {
+  GatewayClientConnection,
   GatewayIncomingMessageWithClientId,
   GatewaySubscriberCallback,
   HandleIncomingMessageInput,
@@ -41,12 +42,13 @@ function createHandleIncomingMessageInput(
   overrides: Partial<HandleIncomingMessageInput> = {},
 ): HandleIncomingMessageInput {
   const originSocket = createMockSocket();
-  const connectedClients = new Map<string, WebSocket>([
-    ["client-a", originSocket],
+  const connectedClients = new Map<string, GatewayClientConnection>([
+    ["client-a", { socket: originSocket, credential: null }],
   ]);
 
   return {
     sourceClientId: "client-a",
+    credential: null,
     clientSocket: originSocket,
     rawMessage: createValidGatewayRawMessage(),
     connectedClients,
@@ -65,6 +67,7 @@ function createGatewayIncomingMessage(
 ): GatewayIncomingMessageWithClientId {
   return {
     sourceClientId: "client-a",
+    credential: null,
     topic: "orders.created",
     event: "orderCreated",
     payload: { id: 1 },
