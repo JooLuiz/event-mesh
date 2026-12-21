@@ -1,9 +1,10 @@
 {
-  "files": [],
-  "references": [
-    { "path": "./tsconfig.mesh.json" },
-    { "path": "./tsconfig.gateway.core.json" },
-    { "path": "./tsconfig.gateway.kafka.json" },
-    { "path": "./tsconfig.gateway.rabbitmq.json" }
-  ]
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "outDir": "dist",
+    "lib": ["ES2020", "DOM"],
+    "types": ["node"]
+  },
+  "include": ["src/**/*.ts"],
+  "exclude": ["**/__tests__/**", "**/*.test.ts", "**/*.test.helpers.ts"]
 }
