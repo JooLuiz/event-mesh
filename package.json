@@ -1,40 +1,42 @@
 {
-  "name": "event-mesh",
-  "version": "0.0.0",
+  "name": "@event-mesh/core",
+  "version": "0.1.0",
   "description": "Event Mesh is a singleton library that allows better communication between modules and between server and client via websocket",
   "type": "module",
   "files": [
     "dist"
   ],
   "sideEffects": false,
+  "publishConfig": {
+    "access": "public"
+  },
   "exports": {
     "./mesh": {
-      "types": "./dist/mesh/mesh.d.ts",
-      "import": "./dist/mesh/mesh.js"
+      "types": "./dist/mesh.d.ts",
+      "import": "./dist/mesh.js"
     },
     "./gateway": {
-      "types": "./dist/gateway/gateway.d.ts",
-      "import": "./dist/gateway/gateway.js"
+      "types": "./dist/gateway.d.ts",
+      "import": "./dist/gateway.js"
     },
     "./gateway/rabbitmq": {
-      "types": "./dist/gateway.adapters.rabbitmq/gateway.adapters.rabbitmq.d.ts",
-      "import": "./dist/gateway.adapters.rabbitmq/gateway.adapters.rabbitmq.js"
+      "types": "./dist/gateway.adapters.rabbitmq.d.ts",
+      "import": "./dist/gateway.adapters.rabbitmq.js"
     },
     "./gateway/kafka": {
-      "types": "./dist/gateway.adapters.kafka/gateway.adapters.kafka.d.ts",
-      "import": "./dist/gateway.adapters.kafka/gateway.adapters.kafka.js"
+      "types": "./dist/gateway.adapters.kafka.d.ts",
+      "import": "./dist/gateway.adapters.kafka.js"
     }
   },
   "scripts": {
-    "build": "tsc -b",
-    "build:mesh": "tsc -p tsconfig.mesh.json",
-    "build:gateway": "tsc -p tsconfig.gateway.core.json",
-    "build:gateway:kafka": "tsc -p tsconfig.gateway.kafka.json",
-    "build:gateway:rabbitmq": "tsc -p tsconfig.gateway.rabbitmq.json",
-    "dev": "tsc -b tsconfig.mesh.json tsconfig.gateway.core.json --watch",
+    "build": "tsc -p tsconfig.json && tsc -p tsconfig.mesh.json",
+    "typecheck:mesh": "tsc -p tsconfig.mesh.json",
+    "dev": "tsc -p tsconfig.json --watch",
     "test": "node --experimental-vm-modules node_modules/jest/bin/jest.js",
     "test:watch": "node --experimental-vm-modules node_modules/jest/bin/jest.js --watch",
-    "test:coverage": "node --experimental-vm-modules node_modules/jest/bin/jest.js --coverage"
+    "test:coverage": "node --experimental-vm-modules node_modules/jest/bin/jest.js --coverage",
+    "clean": "node -e \"require('fs').rmSync('dist',{recursive:true,force:true})\"",
+    "prepublishOnly": "npm run clean && npm run build && npm test"
   },
   "repository": {
     "type": "git",
@@ -48,6 +50,9 @@
   ],
   "author": "João Luiz de Castro",
   "license": "MIT",
+  "engines": {
+    "node": ">=20"
+  },
   "peerDependencies": {
     "amqplib": "^2.0.1",
     "kafkajs": "^2.2.4",

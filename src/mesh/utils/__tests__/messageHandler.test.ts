@@ -158,7 +158,7 @@ describe("mesh messageHandler", () => {
       expect(deliveryScheduler.scheduleDelivery).not.toHaveBeenCalled();
     });
 
-    it("returns silently when message validation fails", () => {
+    it("logs an error and returns when message validation fails", () => {
       const deliveryScheduler = createDeliverySchedulerMock();
       const subscribers: EventMeshSubscribers = new Map();
 
@@ -170,7 +170,10 @@ describe("mesh messageHandler", () => {
         TEST_TRACE_ID_FACTORY,
       );
 
-      expect(consoleErrorSpy).not.toHaveBeenCalled();
+      expect(consoleErrorSpy).toHaveBeenCalledWith(
+        INCOMING_MESSAGE_ERROR,
+        expect.any(String),
+      );
       expect(deliveryScheduler.scheduleDelivery).not.toHaveBeenCalled();
     });
 

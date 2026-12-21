@@ -134,7 +134,7 @@ function createMockAmqpChannel(): MockAmqpChannel {
     bindQueue: jest.fn(async () => undefined),
     prefetch: jest.fn(async () => undefined),
     consume: jest.fn(async () => ({ consumerTag: "consumer-tag-1" })),
-    publish: jest.fn(),
+    publish: jest.fn(() => true),
     ack: jest.fn(),
     nack: jest.fn(),
     cancel: jest.fn(async () => undefined),
