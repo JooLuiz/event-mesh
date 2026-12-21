@@ -26,7 +26,6 @@ export interface BaseMessage {
 }
 
 export interface EventMeshBaseConfig {
-  gatewayUrl?: string;
   gatewayPort?: number;
   assignMessageTraceId?: boolean;
   traceIdFactory?: () => string;
