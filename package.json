@@ -1,5 +1,5 @@
 {
-  "name": "event-mesh",
+  "name": "@event-mesh/core",
   "version": "0.1.0",
   "description": "Event Mesh is a singleton library that allows better communication between modules and between server and client via websocket",
   "type": "module",
@@ -7,6 +7,9 @@
     "dist"
   ],
   "sideEffects": false,
+  "publishConfig": {
+    "access": "public"
+  },
   "exports": {
     "./mesh": {
       "types": "./dist/mesh.d.ts",

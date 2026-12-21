@@ -13,17 +13,17 @@ The `gateway` also ships broker adapters for RabbitMQ and Kafka to integrate Eve
 ## Installation
 
 ```bash
-npm install event-mesh
+npm install @event-mesh/core
 ```
 
-There is no root `event-mesh` entrypoint. Import one of the package export paths:
+There is no root `@event-mesh/core` entrypoint. Import one of the package export paths:
 
 | Entrypoint                    | Main exports                                                    | Optional peer dependency |
 | ----------------------------- | --------------------------------------------------------------- | ------------------------ |
-| `event-mesh/mesh`             | default `mesh` proxy, `configureMesh`, `EventMesh`              | none                     |
-| `event-mesh/gateway`          | default `gateway` proxy, `configureGateway`, `EventMeshGateway` | `ws`                     |
-| `event-mesh/gateway/rabbitmq` | `RabbitMqGatewayAdapter`                                        | `amqplib`                |
-| `event-mesh/gateway/kafka`    | `KafkaGatewayAdapter`                                           | `kafkajs`                |
+| `@event-mesh/core/mesh`             | default `mesh` proxy, `configureMesh`, `EventMesh`              | none                     |
+| `@event-mesh/core/gateway`          | default `gateway` proxy, `configureGateway`, `EventMeshGateway` | `ws`                     |
+| `@event-mesh/core/gateway/rabbitmq` | `RabbitMqGatewayAdapter`                                        | `amqplib`                |
+| `@event-mesh/core/gateway/kafka`    | `KafkaGatewayAdapter`                                           | `kafkajs`                |
 
 Node only loads the modules you import at runtime.
 
@@ -36,7 +36,7 @@ The usual setup is **browser mesh + Node gateway**. They use different WebSocket
 | `mesh`    | WebSocket **client** | The runtime global `WebSocket` (browsers; Node 22+ has one) | **No** — mesh never imports `ws`                    |
 | `gateway` | WebSocket **server** | The `ws` package (`WebSocketServer`)                        | **Yes** — required peer when you import the gateway |
 
-Front-end apps that only import `event-mesh/mesh` do not need `ws`. Install `ws` in the Node process that runs `event-mesh/gateway`.
+Front-end apps that only import `@event-mesh/core/mesh` do not need `ws`. Install `ws` in the Node process that runs `@event-mesh/core/gateway`.
 
 If you run the mesh outside a browser (for example Node without a global `WebSocket`), either use a Node version that exposes global `WebSocket`, or polyfill `globalThis.WebSocket` yourself. The mesh client does not fall back to the `ws` package.
 
@@ -49,8 +49,8 @@ Event Mesh follows the publish-subscribe (pub-sub) pattern. What sets this libra
 Call `configureMesh` / `configureGateway` **before** the first use of the default `mesh` / `gateway` proxies. Configuration is optional (defaults apply), but after the singleton initializes, calling `configure*` again throws. Prefer starting the gateway before mesh clients connect.
 
 ```javascript
-import mesh, { configureMesh } from "event-mesh/mesh";
-import gateway, { configureGateway } from "event-mesh/gateway";
+import mesh, { configureMesh } from "@event-mesh/core/mesh";
+import gateway, { configureGateway } from "@event-mesh/core/gateway";
 
 configureGateway({
   gatewayPort: 3002,
@@ -136,8 +136,8 @@ mesh.publish({
 Gateway authentication happens during the WebSocket HTTP upgrade, before the gateway assigns a `clientId` or accepts any messages. Mesh can obtain a fresh short-lived connection ticket for every initial connection and reconnect; the gateway validates that ticket (or a cookie/header) and stores the returned credential against the server-side connection.
 
 ```javascript
-import mesh, { configureMesh } from "event-mesh/mesh";
-import gateway, { configureGateway } from "event-mesh/gateway";
+import mesh, { configureMesh } from "@event-mesh/core/mesh";
+import gateway, { configureGateway } from "@event-mesh/core/gateway";
 
 configureMesh({
   enableWebSocket: true,
@@ -283,8 +283,8 @@ Gateway-only publish properties:
 - `gateway.publish` sends only to connected **WebSocket clients**. It does **not** invoke gateway subscribers. Gateway subscribers receive client-originated traffic (and adapter-forwarded traffic published back through the gateway pipeline), not `gateway.publish` fan-out.
 
 ```javascript
-import mesh from "event-mesh/mesh";
-import gateway from "event-mesh/gateway";
+import mesh from "@event-mesh/core/mesh";
+import gateway from "@event-mesh/core/gateway";
 
 mesh.publish({
   topic: "catalog",
@@ -335,8 +335,8 @@ gateway.subscribe("exports", "requested", async (incomingMessage) => {
 Topics use `.` as the word separator. Events are single strings with no official word separator (`.` is literal in event names).
 
 ```javascript
-import mesh from "event-mesh/mesh";
-import gateway from "event-mesh/gateway";
+import mesh from "@event-mesh/core/mesh";
+import gateway from "@event-mesh/core/gateway";
 
 const unsubscribeMesh = mesh.subscribe(
   "orders.created",
@@ -426,7 +426,7 @@ Mesh accepts the following properties when being configured:
 Mesh being configured example:
 
 ```javascript
-import { configureMesh } from "event-mesh/mesh";
+import { configureMesh } from "@event-mesh/core/mesh";
 
 configureMesh({
   gatewayUrl: "ws://localhost",
@@ -487,7 +487,7 @@ Gateway accepts the following properties when being configured:
 Gateway being configured example:
 
 ```javascript
-import { configureGateway } from "event-mesh/gateway";
+import { configureGateway } from "@event-mesh/core/gateway";
 import { randomUUID } from "node:crypto";
 
 configureGateway({
@@ -551,7 +551,7 @@ On connect, the adapter asserts the configured exchange and inbound queue as dur
 
 Dead-letter support (`sendDeadMessagesToDLX`) asserts a **direct** dead-letter exchange (hardcoded), a dead-letter queue, and configures the inbound queue with dead-letter arguments.
 
-Import from `event-mesh/gateway/rabbitmq` (peer dependency: `amqplib`).
+Import from `@event-mesh/core/gateway/rabbitmq` (peer dependency: `amqplib`).
 
 ##### RabbitMQ-specific properties
 
@@ -576,7 +576,7 @@ Import from `event-mesh/gateway/rabbitmq` (peer dependency: `amqplib`).
 ##### Usage example
 
 ```javascript
-import { RabbitMqGatewayAdapter } from "event-mesh/gateway/rabbitmq";
+import { RabbitMqGatewayAdapter } from "@event-mesh/core/gateway/rabbitmq";
 
 const rabbitAdapter = new RabbitMqGatewayAdapter({
   bridgeSource: "rabbit-bridge",
@@ -628,7 +628,7 @@ await rabbitAdapter.stop();
 ##### Dead-letter example
 
 ```javascript
-import { RabbitMqGatewayAdapter } from "event-mesh/gateway/rabbitmq";
+import { RabbitMqGatewayAdapter } from "@event-mesh/core/gateway/rabbitmq";
 
 const rabbitAdapter = new RabbitMqGatewayAdapter({
   bridgeSource: "rabbit-bridge",
@@ -654,8 +654,8 @@ await rabbitAdapter.start();
 ##### Using an existing gateway instance
 
 ```javascript
-import gateway, { configureGateway } from "event-mesh/gateway";
-import { RabbitMqGatewayAdapter } from "event-mesh/gateway/rabbitmq";
+import gateway, { configureGateway } from "@event-mesh/core/gateway";
+import { RabbitMqGatewayAdapter } from "@event-mesh/core/gateway/rabbitmq";
 
 configureGateway({
   gatewayPort: 3002,
@@ -690,7 +690,7 @@ Outbound envelopes include `bridgeSource`. Inbound messages with the same `bridg
 
 On `start()`, the adapter connects a KafkaJS producer and consumer. Gateway messages are published to `outboundTopic` as JSON, using `envelope.topic` as the partition key unless `partitionKeyFactory` is provided. The consumer subscribes to `inboundTopic` when set; otherwise it uses `outboundTopic`.
 
-Import from `event-mesh/gateway/kafka` (peer dependency: `kafkajs`). Shared adapter properties are documented above.
+Import from `@event-mesh/core/gateway/kafka` (peer dependency: `kafkajs`). Shared adapter properties are documented above.
 
 ##### Kafka-specific properties
 
@@ -706,7 +706,7 @@ Import from `event-mesh/gateway/kafka` (peer dependency: `kafkajs`). Shared adap
 ##### Usage example
 
 ```javascript
-import { KafkaGatewayAdapter } from "event-mesh/gateway/kafka";
+import { KafkaGatewayAdapter } from "@event-mesh/core/gateway/kafka";
 
 const kafkaAdapter = new KafkaGatewayAdapter({
   bridgeSource: "kafka-bridge",
@@ -758,7 +758,7 @@ await kafkaAdapter.stop();
 ##### Using a single shared topic
 
 ```javascript
-import { KafkaGatewayAdapter } from "event-mesh/gateway/kafka";
+import { KafkaGatewayAdapter } from "@event-mesh/core/gateway/kafka";
 
 const kafkaAdapter = new KafkaGatewayAdapter({
   bridgeSource: "kafka-bridge",
@@ -783,8 +783,8 @@ await kafkaAdapter.start();
 ##### Using an existing gateway instance
 
 ```javascript
-import gateway, { configureGateway } from "event-mesh/gateway";
-import { KafkaGatewayAdapter } from "event-mesh/gateway/kafka";
+import gateway, { configureGateway } from "@event-mesh/core/gateway";
+import { KafkaGatewayAdapter } from "@event-mesh/core/gateway/kafka";
 
 configureGateway({
   gatewayPort: 3002,
