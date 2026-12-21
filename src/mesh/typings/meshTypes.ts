@@ -7,6 +7,7 @@ import type {
 } from "../../typing/types.js";
 
 export interface EventMeshConfig extends EventMeshBaseConfig {
+  gatewayUrl?: string;
   enableWebSocket?: boolean;
   reconnectInitialDelayMs?: number;
   reconnectMaxDelayMs?: number;
